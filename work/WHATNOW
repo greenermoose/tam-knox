@@ -7,6 +7,9 @@ Updated: 2026-11-30, with the libtam 0.20.7 upgrade (libtam work/W36)
 
 STATE
 
+  1.1.9 on dev: numbers from git output, diff hunk headers and --graph N are parsed
+  with libtam's strict tam_parse (libtam P04).
+
   1.1.8 on dev: built and tested against libtam 0.20.7, which is
   now the floor (libtam work/W36).
 

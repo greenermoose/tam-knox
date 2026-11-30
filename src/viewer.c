@@ -162,8 +162,14 @@ static bool parse_hunk_header(const char *line, size_t len,
     const char *plus = minus ? strchr(minus, '+') : NULL;
     if (!minus || !plus)
         return false;
-    *out_old_start = atoi(minus + 1);
-    *out_new_start = atoi(plus + 1);
+    /* "@@ -OLD[,N] +NEW[,N] @@": the digits after - and +. */
+    int64_t o = 0, n = 0;
+    if (tam_parse_i64(minus + 1, strspn(minus + 1, "0123456789"), 10, 0, &o) != 0 ||
+        tam_parse_i64(plus + 1, strspn(plus + 1, "0123456789"), 10, 0, &n) != 0 ||
+        o > INT_MAX || n > INT_MAX)
+        return false;
+    *out_old_start = (int)o;
+    *out_new_start = (int)n;
     return true;
 }
 

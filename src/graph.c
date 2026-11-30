@@ -703,7 +703,10 @@ int knox_repo_load_graph(const knox_repo_t *repo, knox_graph_t *g,
                     }
                     c->author = xstrdup(fields[2]);
                     c->email = xstrdup(fields[3]);
-                    c->timestamp = strtoll(fields[4], NULL, 10);
+                    {
+                        int64_t ts = 0;
+                        c->timestamp = tam_parse_i64(fields[4], strlen(fields[4]), 10, 0, &ts) == 0 ? (long long)ts : 0;
+                    }
                     c->subject = xstrdup(fields[5]);
                 }
             }

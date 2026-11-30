@@ -53,8 +53,13 @@ int main(int argc, char **argv)
             mode_status = true;
         } else if (strcmp(arg, "-g") == 0 || strcmp(arg, "--graph") == 0) {
             mode_graph = true;
-            if (i + 1 < argc && argv[i + 1][0] >= '1' && argv[i + 1][0] <= '9') {
-                graph_limit = (size_t)atoi(argv[++i]);
+            /* An optional commit limit follows when it is a whole number. */
+            uint64_t lim = 0;
+            if (i + 1 < argc &&
+                tam_parse_u64(argv[i + 1], strlen(argv[i + 1]), 10, 0, &lim) == 0 &&
+                lim > 0 && lim <= SIZE_MAX) {
+                graph_limit = (size_t)lim;
+                i++;
             }
         } else if (strcmp(arg, "-a") == 0 || strcmp(arg, "--ascii") == 0) {
             force_ascii = true;

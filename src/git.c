@@ -13,6 +13,14 @@
 #define GIT_DEFAULT_TIMEOUT_MS 15000
 #define GIT_NET_TIMEOUT_MS     60000
 
+/* A decimal number from git's output, parsed strictly (tam_parse): the
+ * len bytes at s, or fallback when they are not a whole number. */
+static long long git_num(const char *s, size_t len, long long fallback)
+{
+    int64_t v = 0;
+    return tam_parse_i64(s, len, 10, 0, &v) == 0 ? (long long)v : fallback;
+}
+
 static char *xstrdup(const char *s)
 {
     if (!s)
@@ -902,10 +910,10 @@ int knox_repo_load_commit_details(const knox_repo_t *repo,
         snprintf(out->hash, sizeof(out->hash), "%.40s", fields[0]);
         out->author = xstrdup(fields[2]);
         out->author_email = xstrdup(fields[3]);
-        out->author_date = strtoll(fields[4], NULL, 10);
+        out->author_date = git_num(fields[4], strlen(fields[4]), 0);
         out->committer = xstrdup(fields[5]);
         out->committer_email = xstrdup(fields[6]);
-        out->committer_date = strtoll(fields[7], NULL, 10);
+        out->committer_date = git_num(fields[7], strlen(fields[7]), 0);
         size_t blen = strlen(fields[8]);
         while (blen > 0 && (fields[8][blen - 1] == '\n' || fields[8][blen - 1] == '\r'))
             fields[8][--blen] = '\0';
@@ -977,9 +985,9 @@ int knox_repo_load_commit_details(const knox_repo_t *repo,
             const char *tab2 = tab1 ? strchr(tab1 + 1, '\t') : NULL;
             if (tab1 && tab2) {
                 if (rec[0] != '-')
-                    add = atoi(rec);
+                    add = (int)git_num(rec, (size_t)(tab1 - rec), -1);
                 if (tab1[1] != '-')
-                    del = atoi(tab1 + 1);
+                    del = (int)git_num(tab1 + 1, (size_t)(tab2 - tab1 - 1), -1);
                 if (tab2[1] == '\0') {
                     /* Renamed entry in -z numstat puts old\0new\0 next */
                     if (p < end) p += strlen(p) + 1;
@@ -1327,7 +1335,7 @@ int knox_repo_list_stashes(const knox_repo_t *repo,
             *st = (knox_stash_entry_t){0};
             st->ref = xstrdup(fields[0]);
             snprintf(st->hash, sizeof(st->hash), "%.40s", fields[1]);
-            st->timestamp = strtoll(fields[2], NULL, 10);
+            st->timestamp = git_num(fields[2], strlen(fields[2]), 0);
 
             const char *gs = fields[3];
             /* Parse "WIP on <branch>: <msg>" or "On <branch>: <msg>" */
