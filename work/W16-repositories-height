@@ -1,0 +1,35 @@
+W16 REPOSITORIES HEIGHT
+
+Date: 2026-11-30
+AI harness: opencode 2.2.5
+AI model: beam-free
+
+GUIDANCE
+
+  Fred: "For tam-knox 1.1.9, expand the size of the REPOSITORIES container
+  to show all repositories without scrolling. Shrink the size of the
+  CHANGES container so that can happen."
+  Fred: "Make it so"
+  Chosen: bump to 1.1.10; use a dynamic split, not a fixed ratio.
+
+DONE
+
+  - Replaced the fixed 55/45 sidebar split in src/workbench.c. When all
+    repos do not fit, REPOSITORIES now gets one row per repo plus its
+    header, capped so CHANGES keeps its header and two rows. The old
+    split stays when every repo already fits; a terminal too short for
+    every row still scrolls.
+  - Added a PTY test with 20 repos at 30 rows. The old split showed 14
+    repo rows; the test checks that repo-00 through repo-19 all appear
+    before the CHANGES header in one frame, with a changed file still
+    visible.
+  - Bumped VERSION to 1.1.10 and updated ROADMAP.md and WHATNOW.
+  - make test and make sanitize passed.
+
+FAILED
+
+  Nothing.
+
+HANDOFF
+
+  - Version 1.1.10 is ready for Fred's trial.

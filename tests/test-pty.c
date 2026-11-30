@@ -364,6 +364,83 @@ static void test_pty_explore_repo(const char *bin)
     tam_fs_remove_tree(-100, ws_dir);
 }
 
+static void test_pty_sidebar_repo_fit(const char *bin)
+{
+    char tmp_tpl[] = "/tmp/knox-pty-repos-XXXXXX";
+    char *ws_dir = mkdtemp(tmp_tpl);
+    assert(ws_dir != NULL);
+
+    /* Twenty repos exceed the old 55% split's 14 rows on a 30-row TTY. */
+    char *repos[20];
+    for (size_t i = 0; i < 20; i++) {
+        char name[32];
+        snprintf(name, sizeof(name), "repo-%02zu", i);
+        repos[i] = tam_path_join(ws_dir, name);
+        assert(repos[i] != NULL);
+        assert(tam_fs_mkdir_p(repos[i], 0755));
+        run_git((const char *[]){"git", "-C", repos[i], "init", "-b", "dev", NULL});
+        char *note = tam_path_join(repos[i], "notes.txt");
+        assert(tam_fs_write_atomic(note, "dirty\n", 6, 0, 0644) == 0);
+        free(note);
+    }
+
+    int mfd = posix_openpt(O_RDWR | O_NOCTTY);
+    assert(mfd >= 0);
+    assert(grantpt(mfd) == 0);
+    assert(unlockpt(mfd) == 0);
+    char *sname = ptsname(mfd);
+    assert(sname != NULL);
+
+    struct winsize wsz = { .ws_row = 30, .ws_col = 110 };
+    pid_t pid = fork();
+    assert(pid >= 0);
+    if (pid == 0) {
+        close(mfd);
+        setsid();
+        int sfd = open(sname, O_RDWR);
+        if (sfd < 0)
+            _exit(127);
+        ioctl(sfd, TIOCSCTTY, 0);
+        ioctl(sfd, TIOCSWINSZ, &wsz);
+        dup2(sfd, STDIN_FILENO);
+        dup2(sfd, STDOUT_FILENO);
+        dup2(sfd, STDERR_FILENO);
+        if (sfd > 2)
+            close(sfd);
+        setenv("TERM", "xterm-256color", 1);
+        unsetenv("TAM_KNOX_KEYMAP");
+        execl(bin, bin, ws_dir, (char *)NULL);
+        _exit(127);
+    }
+
+    char out[65536];
+    assert(drain_pty(mfd, out, sizeof(out), 800) > 0);
+    assert(write(mfd, "\x0c", 1) == 1);
+    assert(drain_pty(mfd, out, sizeof(out), 500) > 0);
+
+    /* Every repo row appears before the CHANGES header in one frame. */
+    char *repos_hdr = strstr(out, "REPOSITORIES (20)");
+    char *first_repo = strstr(out, "repo-00");
+    char *last_repo = strstr(out, "repo-19");
+    char *changes_hdr = strstr(out, "CHANGES: ");
+    assert(repos_hdr != NULL && first_repo != NULL && last_repo != NULL);
+    assert(changes_hdr != NULL);
+    assert(repos_hdr < first_repo && first_repo < last_repo);
+    assert(last_repo < changes_hdr);
+    assert(strstr(out, "notes.txt") != NULL);
+
+    assert(write(mfd, "\x11", 1) == 1);
+    drain_pty(mfd, out, sizeof(out), 200);
+    int status = 0;
+    waitpid(pid, &status, 0);
+    close(mfd);
+    assert(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+
+    for (size_t i = 0; i < 20; i++)
+        free(repos[i]);
+    tam_fs_remove_tree(-100, ws_dir);
+}
+
 static void test_pty_tab_number_select(const char *bin)
 {
     char tmp_tpl[] = "/tmp/knox-pty-tab-XXXXXX";
@@ -751,6 +828,7 @@ int main(int argc, char **argv)
 
     test_pty_repo_sync(bin);
     test_pty_explore_repo(bin);
+    test_pty_sidebar_repo_fit(bin);
     test_pty_tab_number_select(bin);
 
     /* End-to-end check: Working Tree Diff word-wraps long lines in Unified

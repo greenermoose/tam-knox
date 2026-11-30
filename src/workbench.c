@@ -857,9 +857,23 @@ static void render_sidebar(knox_app_t *app, tam_str_t *frame,
     const struct tam_render_box *bx = tam_render_box_chars(app->opts.ascii);
 
     if (app->sidebar_mode == SIDEBAR_SOURCE_CONTROL) {
+        /* Keep the usual split while every repo fits. If it does not,
+         * grow REPOSITORIES to one row per repo plus its header, leaving
+         * CHANGES its header and two rows. A short terminal still scrolls. */
+        int min_changes_h = 3;
+        int max_repos_h = h - min_changes_h;
+        if (max_repos_h < 4)
+            max_repos_h = h / 2;
         int repos_h = (h * 55) / 100;
         if (repos_h < 4)
             repos_h = h / 2;
+        size_t wanted_repos_h = app->ws.count + 1; /* header + all repos */
+        int fit_h = (wanted_repos_h <= (size_t)max_repos_h)
+                    ? (int)wanted_repos_h : max_repos_h;
+        if (fit_h > repos_h)
+            repos_h = fit_h;
+        if (repos_h > max_repos_h)
+            repos_h = max_repos_h;
         int changes_h = h - repos_h;
 
         /* 1. Repositories Header */

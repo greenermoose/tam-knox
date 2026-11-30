@@ -3,7 +3,7 @@
 `tam-knox` is Tamlinux's terminal multi-repository Git workbench and file
 viewer, written in C17 on top of `libtam`.
 
-- **Current version:** `1.1.9` (branch `dev`)
+- **Current version:** `1.1.10` (branch `dev`)
 - **Progress:** All 3 phases done (in maintenance)
 - **Versioning:** Semantic versioning; minor adds features or capabilities,
   patch fixes defects or refines UI and bindings.
@@ -14,7 +14,7 @@ viewer, written in C17 on top of `libtam`.
 | --- | --- | --- | --- | --- |
 | **P1** | 0.1.0–0.1.2 | Initial multi-repo Git workbench, commit graph, explorer, file viewer, and palette | [P1-initial-workbench.md](plans/P1-initial-workbench.md) | Done (2026-11-25) |
 | **P2** | 0.2.0 | Branch checkout/creation modal, stash management, and side-by-side split diff | [P2-branch-stash-and-split-diff.md](plans/P2-branch-stash-and-split-diff.md) | Done (2026-11-25) |
-| **P3** | 0.3.0–1.1.5 | File filtering, batch fetch, user keymaps, v1.0 completion, libtam integration, and UX polish | [P3-filter-batch-fetch-and-keymap.md](plans/P3-filter-batch-fetch-and-keymap.md) | 1.1.5 in Develop |
+| **P3** | 0.3.0–1.1.10 | File filtering, batch fetch, user keymaps, v1.0 completion, libtam integration, and UX polish | [P3-filter-batch-fetch-and-keymap.md](plans/P3-filter-batch-fetch-and-keymap.md) | 1.1.10 in Develop |
 
 ## Phases and milestones
 
@@ -32,7 +32,7 @@ viewer, written in C17 on top of `libtam`.
 | --- | --- | --- |
 | **0.2.0** | Branch checkout/creation modal, stash management, and side-by-side diff split mode | Done (2026-11-25) |
 
-### Phase P3: Filtering, batch fetch, keymaps, and v1.x (0.3.0–1.1.5) — [P3-filter-batch-fetch-and-keymap.md](plans/P3-filter-batch-fetch-and-keymap.md)
+### Phase P3: Filtering, batch fetch, keymaps, and v1.x (0.3.0–1.1.10) — [P3-filter-batch-fetch-and-keymap.md](plans/P3-filter-batch-fetch-and-keymap.md)
 
 | Version | Milestone | Status |
 | --- | --- | --- |
@@ -55,6 +55,9 @@ viewer, written in C17 on top of `libtam`.
 | **1.1.5** | Guidance leads with the active sort column and uses spaces between shortcut aliases | Develop |
 | **1.1.6** | Word-wrap diff display panels by default and add `w`/`W` (`toggle-wrap`) | Develop |
 | **1.1.7** | Wrap long Markdown/HTML table cells across lines instead of truncating with ellipses (`libtam` 0.15.2) | Develop |
+| **1.1.8** | Build against `libtam` 0.20.7 | Develop |
+| **1.1.9** | Parse Git numbers with libtam's strict `tam_parse` | Develop |
+| **1.1.10** | Grow REPOSITORIES to fit all repos and shrink CHANGES to make room | Develop |
 
 ## How a milestone is done
 
