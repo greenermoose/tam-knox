@@ -91,7 +91,7 @@ WHERE THINGS ARE
   plans/           milestone plans
   bugs/, reviews/  numbered records
   work/            WHATNOW and work session records
-  sandbox/         sample workspace and demo script
+  playpen/         sample workspace and demo script
   ROADMAP.md       versions and milestones
   UPSTREAM.md      upstream code ledger
   COPYRIGHT        copyright and license notices
