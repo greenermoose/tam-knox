@@ -3,7 +3,7 @@
 `tam-knox` is Tamlinux's terminal multi-repository Git workbench and file
 viewer, written in C17 on top of `libtam`.
 
-- **Current version:** `1.1.7` (branch `dev`)
+- **Current version:** `1.1.8` (branch `dev`)
 - **Progress:** All 3 phases done (in maintenance)
 - **Versioning:** Semantic versioning; minor adds features or capabilities,
   patch fixes defects or refines UI and bindings.

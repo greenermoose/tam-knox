@@ -3,9 +3,12 @@ WHATNOW
 What tam-knox is doing now and what comes next. Read this first;
 revise it at the end of every session (work/README-work).
 
-Updated: 2026-11-28, with table-wrap fix
+Updated: 2026-11-30, with the libtam 0.20.7 upgrade (libtam work/W36)
 
 STATE
+
+  1.1.8 on dev: built and tested against libtam 0.20.7, which is
+  now the floor (libtam work/W36).
 
   Version 1.1.7 on branch dev links libtam 0.15.2 so long Markdown and
   HTML table cells wrap across lines instead of truncating with ellipses.
