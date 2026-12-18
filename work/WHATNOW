@@ -3,7 +3,7 @@ WHATNOW
 What tam-knox is doing now and what comes next. Read this first;
 revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-18, with W17
+Updated: 2026-12-18, with W18
 
 STATE
 
@@ -75,12 +75,12 @@ STATE
 
 NEXT
 
-  1. Await Fred's direction for candidate inclusion or post-1.0
-     enhancements.
+  1. Follow up on the sidebar trial or other enhancements Fred selects.
 
 WAITING FOR FRED
 
-  A trial of 1.1.10 on dev, to confirm the sidebar split feels right.
+  Try the sidebar split in 1.1.10. Both Tamlinux 0.8.5 (Run) and
+  0.8.6 (Test) already include it.
 
 WATCH OUT
 
