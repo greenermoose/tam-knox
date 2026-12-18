@@ -12,13 +12,13 @@ viewer, written in C17 on top of `libtam`.
 
 | Phase | Versions | Goal | Plan | Status |
 | --- | --- | --- | --- | --- |
-| **P1** | 0.1.0–0.1.2 | Initial multi-repo Git workbench, commit graph, explorer, file viewer, and palette | [P1-initial-workbench.md](plans/P1-initial-workbench.md) | Done (2026-11-25) |
-| **P2** | 0.2.0 | Branch checkout/creation modal, stash management, and side-by-side split diff | [P2-branch-stash-and-split-diff.md](plans/P2-branch-stash-and-split-diff.md) | Done (2026-11-25) |
-| **P3** | 0.3.0–1.1.10 | File filtering, batch fetch, user keymaps, v1.0 completion, libtam integration, and UX polish | [P3-filter-batch-fetch-and-keymap.md](plans/P3-filter-batch-fetch-and-keymap.md) | 1.1.10 in Develop |
+| **PH01** | 0.1.0–0.1.2 | Initial multi-repo Git workbench, commit graph, explorer, file viewer, and palette | [P01-initial-workbench.md](plans/P01-initial-workbench.md) | Done (2026-11-25) |
+| **PH02** | 0.2.0 | Branch checkout/creation modal, stash management, and side-by-side split diff | [P02-branch-stash-and-split-diff.md](plans/P02-branch-stash-and-split-diff.md) | Done (2026-11-25) |
+| **PH03** | 0.3.0–1.1.10 | File filtering, batch fetch, user keymaps, v1.0 completion, libtam integration, and UX polish | [P03-filter-batch-fetch-and-keymap.md](plans/P03-filter-batch-fetch-and-keymap.md) | 1.1.10 in Develop |
 
 ## Phases and milestones
 
-### Phase P1: Initial workbench (0.1.0–0.1.2) — [P1-initial-workbench.md](plans/P1-initial-workbench.md)
+### Phase PH01: Initial workbench (0.1.0–0.1.2) — [P01-initial-workbench.md](plans/P01-initial-workbench.md)
 
 | Version | Milestone | Status |
 | --- | --- | --- |
@@ -26,13 +26,13 @@ viewer, written in C17 on top of `libtam`.
 | **0.1.1** | High-contrast 256-color palette for `tam-last` and dynamic repository name column sizing in sidebar | Done (2026-11-25) |
 | **0.1.2** | Single-key `g` shortcut to toggle keybinding guidance overlay alongside `Ctrl+G` | Done (2026-11-25) |
 
-### Phase P2: Branches, stashes, and split diff (0.2.0) — [P2-branch-stash-and-split-diff.md](plans/P2-branch-stash-and-split-diff.md)
+### Phase PH02: Branches, stashes, and split diff (0.2.0) — [P02-branch-stash-and-split-diff.md](plans/P02-branch-stash-and-split-diff.md)
 
 | Version | Milestone | Status |
 | --- | --- | --- |
 | **0.2.0** | Branch checkout/creation modal, stash management, and side-by-side diff split mode | Done (2026-11-25) |
 
-### Phase P3: Filtering, batch fetch, keymaps, and v1.x (0.3.0–1.1.10) — [P3-filter-batch-fetch-and-keymap.md](plans/P3-filter-batch-fetch-and-keymap.md)
+### Phase PH03: Filtering, batch fetch, keymaps, and v1.x (0.3.0–1.1.10) — [P03-filter-batch-fetch-and-keymap.md](plans/P03-filter-batch-fetch-and-keymap.md)
 
 | Version | Milestone | Status |
 | --- | --- | --- |

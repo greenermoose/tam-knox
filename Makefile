@@ -1,3 +1,11 @@
+LUA ?= lua
+TIMING ?= 1
+export TIMING
+
+MAKE_TIMER  := $(if $(wildcard $(CURDIR)/tools/make-timer.lua),$(LUA) $(CURDIR)/tools/make-timer.lua,)
+RUN_SESSION  = $(if $(MAKE_TIMER),$(MAKE_TIMER) session,)
+RUN_STAGE    = $(if $(MAKE_TIMER),$(MAKE_TIMER) run,sh -c 'shift; exec "$$@"' _)
+
 PREFIX ?= $(HOME)/.local
 BINDIR ?= $(PREFIX)/bin
 LIBTAM_PREFIX ?= $(HOME)/.local
@@ -24,7 +32,11 @@ override CFLAGS += -std=c17 -Wall -Wextra -Wpedantic -Wshadow -Wvla
 CORE_OBJECTS = $(addprefix $(BUILD)/,git.o graph.o explorer.o keymap.o syntax.o viewer.o pane.o workbench.o)
 OBJECTS = $(BUILD)/main.o $(CORE_OBJECTS)
 
-all: $(BUILD)/tam-knox
+all:
+	+@$(RUN_SESSION) "tam-knox: all" $(MAKE) --no-print-directory _all
+
+_all:
+	+@$(RUN_STAGE) "Build tam-knox" $(MAKE) --no-print-directory $(BUILD)/tam-knox
 
 libtam-check:
 	@printf '#include <tam.h>\n#if TAM_VERSION_MAJOR == 0 && (TAM_VERSION_MINOR < 20 || (TAM_VERSION_MINOR == 20 && TAM_VERSION_PATCH < 7))\n#error libtam 0.20.7 or later required\n#endif\n#include <tam_render.h>\n' | $(CC) $(CPPFLAGS) -x c -fsyntax-only - || { echo 'tam-knox requires libtam 0.20.7 or later, with libtam-render' >&2; exit 1; }
@@ -53,28 +65,42 @@ $(BUILD)/test-p3: tests/test-p3.c $(CORE_OBJECTS) $(LIBTAM)
 $(BUILD)/test-pty: tests/test-pty.c VERSION | libtam-check
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< $(LIBTAM)
 
-test: $(BUILD)/tam-knox $(BUILD)/test-graph $(BUILD)/test-git $(BUILD)/test-syntax-render $(BUILD)/test-p3 $(BUILD)/test-pty
-	$(BUILD)/test-graph
-	$(BUILD)/test-git
-	$(BUILD)/test-syntax-render
-	$(BUILD)/test-p3
-	$(BUILD)/test-pty $(BUILD)/tam-knox
-	sh tests/cli.sh $(BUILD)/tam-knox $(VERSION)
+test:
+	+@$(RUN_SESSION) "tam-knox: test" $(MAKE) --no-print-directory _test
+
+_test:
+	+@$(RUN_STAGE) "Build test suite" $(MAKE) --no-print-directory $(BUILD)/tam-knox $(BUILD)/test-graph $(BUILD)/test-git $(BUILD)/test-syntax-render $(BUILD)/test-p3 $(BUILD)/test-pty
+	@$(RUN_STAGE) "Unit tests" sh -c '$(BUILD)/test-graph && $(BUILD)/test-git && $(BUILD)/test-syntax-render && $(BUILD)/test-p3'
+	@$(RUN_STAGE) "PTY tests" $(BUILD)/test-pty $(BUILD)/tam-knox
+	@$(RUN_STAGE) "CLI tests" sh tests/cli.sh $(BUILD)/tam-knox $(VERSION)
 
 sanitize:
-	$(MAKE) BUILD=build/sanitize \
-	  CFLAGS='-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie' \
-	  LDFLAGS='-fsanitize=address,undefined -no-pie' test
+	+@$(RUN_SESSION) "tam-knox: sanitize" $(MAKE) --no-print-directory _sanitize
 
-install: $(BUILD)/tam-knox
-	install -Dm755 $(BUILD)/tam-knox $(DESTDIR)$(BINDIR)/tam-knox
+_sanitize:
+	+$(MAKE) --no-print-directory BUILD=build/sanitize \
+	  CFLAGS='-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie' \
+	  LDFLAGS='-fsanitize=address,undefined -no-pie' _test
+
+install:
+	+@$(RUN_SESSION) "tam-knox: install" $(MAKE) --no-print-directory _install
+
+_install:
+	+@$(RUN_STAGE) "Build tam-knox" $(MAKE) --no-print-directory $(BUILD)/tam-knox
+	@$(RUN_STAGE) "Install tam-knox" install -Dm755 $(BUILD)/tam-knox $(DESTDIR)$(BINDIR)/tam-knox
 
 uninstall:
-	rm -f $(DESTDIR)$(BINDIR)/tam-knox
+	+@$(RUN_SESSION) "tam-knox: uninstall" $(MAKE) --no-print-directory _uninstall
+
+_uninstall:
+	@$(RUN_STAGE) "Uninstall tam-knox" rm -f $(DESTDIR)$(BINDIR)/tam-knox
 
 clean:
-	rm -rf build
+	+@$(RUN_SESSION) "tam-knox: clean" $(MAKE) --no-print-directory _clean
 
-.PHONY: all test sanitize install uninstall clean libtam-check
+_clean:
+	@$(RUN_STAGE) "Remove build output" rm -rf build
+
+.PHONY: all _all test _test sanitize _sanitize install _install uninstall _uninstall clean _clean libtam-check
 
 -include $(OBJECTS:.o=.d)
