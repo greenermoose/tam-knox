@@ -12,6 +12,10 @@ STATE
   updated plans/README-plans and README, added tools/make-timer.lua, and
   wired Makefile targets to the Make script timing standard (TIMING ?= 1).
 
+  1.1.12 on dev requires libtam 0.31.4: Mermaid edge lists name both
+  ends by short name, and endpoint-style ids, quoted brackets and &
+  parse (W19). Installed in ~/.local/bin for Fred's trial.
+
   1.1.11 on dev requires libtam 0.31.3, whose Mermaid renderer breaks
   labels at <br/> instead of printing the tag (W19). Installed in
   ~/.local/bin for Fred's trial.

@@ -32,3 +32,9 @@ HANDOFF
   Fred's trial is pending. Subgraph titles are still ignored by the
   renderer (libtam), so a subgraph used as an edge end shows as a bare
   box named by its id.
+
+ADDENDUM 2026-12-21
+
+  1.1.12 requires libtam 0.31.4 (its work/W59): three Mermaid parser
+  fixes, and edge lists that name both ends by short name. Installed
+  to ~/.local/bin.
