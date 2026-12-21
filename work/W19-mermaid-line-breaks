@@ -1,0 +1,34 @@
+W19 - Mermaid line breaks via libtam 0.31.3
+
+Date: 2026-12-21
+Branch: dev
+Version: 1.1.11
+AI harness: Claude Code 2.1.353
+AI model: claude-opus-5-5
+
+GUIDANCE
+
+  Fred saw "<br/>" printed inside Mermaid boxes in rendered Markdown
+  (tamlinux arch/repo-map.md, delivery-map.md) and asked for the root
+  cause, then for the fix and a development install.
+
+DONE
+
+  - The cause was in libtam's Mermaid renderer, which copied labels
+    verbatim into one-line boxes. libtam 0.31.3 (its work/W58) breaks
+    labels at <br>, <br/> and <br />.
+  - 1.1.11 requires libtam 0.31.3, so every build has the fix. No
+    tam-knox source changed. make test passes.
+  - Installed to ~/.local/bin, ahead of the staged /usr/bin/tamlinux
+    copy on PATH. Undo: rm ~/.local/bin/tam-knox.
+
+FAILED
+
+  The first rebuild stayed in build/ and Fred's window still ran the
+  staged copy, so he saw no change.
+
+HANDOFF
+
+  Fred's trial is pending. Subgraph titles are still ignored by the
+  renderer (libtam), so a subgraph used as an edge end shows as a bare
+  box named by its id.
