@@ -14,6 +14,11 @@
 #include <termios.h>
 #include <unistd.h>
 
+#include "pty-settle.h"
+
+static pid_t app;                 /* the tam-knox under test */
+static unsigned long long target; /* what it must have read */
+
 static void run_git(const char *const argv[])
 {
     tam_exec_result_t r = tam_exec(argv, 10000);
@@ -34,56 +39,47 @@ static void get_git_rev(const char *repo_dir, const char *rev,
     tam_exec_result_free(&r);
 }
 
-static size_t drain_pty(int mfd, char *buf, size_t cap, int wait_ms)
+static ssize_t press(int mfd, const void *keys, size_t len)
 {
-    size_t total = 0;
-    struct pollfd pfd = { .fd = mfd, .events = POLLIN };
-    while (total + 1 < cap && poll(&pfd, 1, wait_ms) > 0) {
-        if (!(pfd.revents & POLLIN))
-            break;
-        ssize_t n = read(mfd, buf + total, cap - total - 1);
-        if (n <= 0)
-            break;
-        total += (size_t)n;
-        wait_ms = 30;
-    }
-    buf[total] = '\0';
-    return total;
+    target = pty_bytes_read(app) + len;
+    return write(mfd, keys, len);
 }
 
-static bool wait_for_pty_text(int mfd, char *buf, size_t cap,
-                              const char *needle, int max_wait_ms)
+/* Read until the screen shows `needle` (if any) and tam-knox has finished
+ * its input. The limit only ends a failed test. */
+static bool read_pty(int mfd, char *buf, size_t cap, const char *needle, int limit_ms)
 {
     size_t total = 0;
     buf[0] = '\0';
-    int elapsed = 0;
-    const int step_ms = 50;
     struct pollfd pfd = { .fd = mfd, .events = POLLIN };
-    while (elapsed < max_wait_ms && total + 1 < cap) {
-        int rc = poll(&pfd, 1, step_ms);
+    int64_t until = tam_monotonic_ms() + limit_ms;
+    while (total + 1 < cap && tam_monotonic_ms() < until) {
+        bool done = (needle ? strstr(buf, needle) != NULL : total > 0 || target > 0) &&
+            pty_settled(app, target);
+        int rc = poll(&pfd, 1, done ? 0 : 1);
         if (rc > 0 && (pfd.revents & POLLIN)) {
             ssize_t n = read(mfd, buf + total, cap - total - 1);
             if (n <= 0)
                 break;
             total += (size_t)n;
             buf[total] = '\0';
-            if (strstr(buf, needle) != NULL) {
-                /* Drain any remaining bytes of the current frame */
-                while (total + 1 < cap && poll(&pfd, 1, 30) > 0 &&
-                       (pfd.revents & POLLIN)) {
-                    n = read(mfd, buf + total, cap - total - 1);
-                    if (n <= 0)
-                        break;
-                    total += (size_t)n;
-                    buf[total] = '\0';
-                }
-                return true;
-            }
-        } else {
-            elapsed += step_ms;
+        } else if (done || (rc > 0 && (pfd.revents & (POLLHUP | POLLERR)))) {
+            break;
         }
     }
-    return strstr(buf, needle) != NULL;
+    return needle ? strstr(buf, needle) != NULL : total > 0;
+}
+
+static size_t drain_pty(int mfd, char *buf, size_t cap)
+{
+    (void)read_pty(mfd, buf, cap, NULL, 5000);
+    return strlen(buf);
+}
+
+static bool wait_for_pty_text(int mfd, char *buf, size_t cap,
+                              const char *needle, int max_wait_ms)
+{
+    return read_pty(mfd, buf, cap, needle, max_wait_ms);
 }
 
 static bool has_guidance_columns(const char *frame, const char *left, const char *right)
@@ -150,6 +146,8 @@ static void test_pty_repo_sync(const char *bin)
     struct winsize wsz = { .ws_row = 30, .ws_col = 110 };
     pid_t pid = fork();
     assert(pid >= 0);
+    app = pid;
+    target = 0;
     if (pid == 0) {
         close(mfd);
         setsid();
@@ -170,7 +168,7 @@ static void test_pty_repo_sync(const char *bin)
     }
 
     char out[65536];
-    size_t n = drain_pty(mfd, out, sizeof(out), 800);
+    size_t n = drain_pty(mfd, out, sizeof(out));
     assert(n > 0);
     assert(strstr(out, "repo-ahead") != NULL);
     assert(strstr(out, "repo-behind") != NULL);
@@ -178,7 +176,7 @@ static void test_pty_repo_sync(const char *bin)
     assert(strstr(out, "\xe2\x86\x91" "0 " "\xe2\x86\x93" "1") != NULL);
 
     /* 4. Press 's' on repo-ahead (selected by default) -> pushes v3 and clears badge */
-    assert(write(mfd, "s", 1) == 1);
+    assert(press(mfd, "s", 1) == 1);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "pushed 1 commit(s)", 5000));
 
     char ahead_head[64], ahead_up[64], remote_head[64];
@@ -189,12 +187,12 @@ static void test_pty_repo_sync(const char *bin)
     assert(strcmp(ahead_head, remote_head) == 0);
 
     /* Redraw cleanly with Ctrl+L and confirm repo-ahead's ahead badge is gone */
-    assert(write(mfd, "\x0c", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 250);
+    assert(press(mfd, "\x0c", 1) == 1);
+    drain_pty(mfd, out, sizeof(out));
     assert(strstr(out, "\xe2\x86\x91" "1 " "\xe2\x86\x93" "0") == NULL);
 
     /* 5. Move down to repo-behind ('j') and press 's' -> pulls v2+v3 and clears badge */
-    assert(write(mfd, "js", 2) == 2);
+    assert(press(mfd, "js", 2) == 2);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "pulled 2 commit(s)", 5000));
 
     char behind_head[64], behind_up[64];
@@ -204,8 +202,8 @@ static void test_pty_repo_sync(const char *bin)
     assert(strcmp(behind_head, remote_head) == 0);
 
     /* Redraw cleanly with Ctrl+L and confirm neither repo has an ahead/behind badge */
-    assert(write(mfd, "\x0c", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 250);
+    assert(press(mfd, "\x0c", 1) == 1);
+    drain_pty(mfd, out, sizeof(out));
     assert(strstr(out, "\xe2\x86\x91" "0 " "\xe2\x86\x93" "1") == NULL);
     assert(strstr(out, "\xe2\x86\x91" "0 " "\xe2\x86\x93" "2") == NULL);
 
@@ -216,7 +214,7 @@ static void test_pty_repo_sync(const char *bin)
     run_git((const char *[]){"git", "-C", repo_ahead, "commit", "-m", "v4", NULL});
     run_git((const char *[]){"git", "-C", repo_ahead, "push", NULL});
 
-    assert(write(mfd, "f", 1) == 1);
+    assert(press(mfd, "f", 1) == 1);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "repo-behind (dev): fetched (+0/-1)", 5000));
 
     char behind_head_after_fetch[64], behind_up_after_fetch[64], remote_v4[64];
@@ -228,13 +226,12 @@ static void test_pty_repo_sync(const char *bin)
     assert(strcmp(behind_up_after_fetch, remote_v4) == 0);
     assert(strcmp(behind_head_after_fetch, behind_up_after_fetch) != 0);
 
-    assert(write(mfd, "\x0c", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 250);
-    assert(strstr(out, "\xe2\x86\x91" "0 " "\xe2\x86\x93" "1") != NULL);
+    assert(press(mfd, "\x0c", 1) == 1);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "\xe2\x86\x91" "0 " "\xe2\x86\x93" "1", 3000));
 
     /* Quit cleanly */
-    assert(write(mfd, "\x11", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 200);
+    assert(press(mfd, "\x11", 1) == 1);
+    drain_pty(mfd, out, sizeof(out));
 
     int status = 0;
     waitpid(pid, &status, 0);
@@ -288,6 +285,8 @@ static void test_pty_explore_repo(const char *bin)
     struct winsize wsz = { .ws_row = 30, .ws_col = 110 };
     pid_t pid = fork();
     assert(pid >= 0);
+    app = pid;
+    target = 0;
     if (pid == 0) {
         close(mfd);
         setsid();
@@ -308,47 +307,46 @@ static void test_pty_explore_repo(const char *bin)
     }
 
     char out[65536];
-    size_t n = drain_pty(mfd, out, sizeof(out), 800);
+    size_t n = drain_pty(mfd, out, sizeof(out));
     assert(n > 0);
     assert(strstr(out, "alpha-repo") != NULL);
     assert(strstr(out, "beta-repo") != NULL);
 
     /* 1. Move to beta-repo ('j') and press Right Arrow -> switches to Explorer & expands beta-repo */
-    assert(write(mfd, "j\033[C", 4) == 4);
+    assert(press(mfd, "j\033[C", 4) == 4);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "beta_only.txt", 3000));
     assert(strstr(out, "EXPLORER") != NULL);
     assert(strstr(out, "Exploring beta-repo") != NULL);
     assert(strstr(out, "nested.txt") == NULL);
 
     /* 2. Move to closed folder 'sub' ('j') and press Right Arrow -> opens folder & shows nested.txt */
-    assert(write(mfd, "j\033[C", 4) == 4);
+    assert(press(mfd, "j\033[C", 4) == 4);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "nested.txt", 3000));
 
     /* 3. Move to 'nested.txt' ('j') and press Right Arrow -> opens in File Viewer & focuses [Workbench] */
-    assert(write(mfd, "j\033[C", 4) == 4);
+    assert(press(mfd, "j\033[C", 4) == 4);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "nested contents", 3000));
     assert(strstr(out, "[Workbench]") != NULL);
 
     /* 4. Press Left Arrow in File Viewer -> moves focus back to [Explorer] */
-    assert(write(mfd, "\033[D", 3) == 3);
+    assert(press(mfd, "\033[D", 3) == 3);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "[Explorer]", 3000));
 
     /* 5. Move up to open folder 'sub' ('k') and press Left Arrow -> closes folder & hides nested.txt */
-    assert(write(mfd, "k\033[D", 4) == 4);
-    drain_pty(mfd, out, sizeof(out), 250);
-    assert(write(mfd, "\x0c", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 250);
-    assert(strstr(out, "beta_only.txt") != NULL);
+    assert(press(mfd, "k\033[D", 4) == 4);
+    drain_pty(mfd, out, sizeof(out));
+    assert(press(mfd, "\x0c", 1) == 1);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "beta_only.txt", 3000));
     assert(strstr(out, "sub") != NULL);
 
     /* 6. Press Backspace (0x7f) -> returns to Source Control with beta-repo selected */
-    assert(write(mfd, "\x7f", 1) == 1);
+    assert(press(mfd, "\x7f", 1) == 1);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "CHANGES: beta-repo", 3000));
     assert(strstr(out, "REPOSITORIES") != NULL);
 
     /* Quit cleanly */
-    assert(write(mfd, "\x11", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 200);
+    assert(press(mfd, "\x11", 1) == 1);
+    drain_pty(mfd, out, sizeof(out));
 
     int status = 0;
     waitpid(pid, &status, 0);
@@ -394,6 +392,8 @@ static void test_pty_sidebar_repo_fit(const char *bin)
     struct winsize wsz = { .ws_row = 30, .ws_col = 110 };
     pid_t pid = fork();
     assert(pid >= 0);
+    app = pid;
+    target = 0;
     if (pid == 0) {
         close(mfd);
         setsid();
@@ -414,9 +414,9 @@ static void test_pty_sidebar_repo_fit(const char *bin)
     }
 
     char out[65536];
-    assert(drain_pty(mfd, out, sizeof(out), 800) > 0);
-    assert(write(mfd, "\x0c", 1) == 1);
-    assert(drain_pty(mfd, out, sizeof(out), 500) > 0);
+    assert(drain_pty(mfd, out, sizeof(out)) > 0);
+    assert(press(mfd, "\x0c", 1) == 1);
+    assert(drain_pty(mfd, out, sizeof(out)) > 0);
 
     /* Every repo row appears before the CHANGES header in one frame. */
     char *repos_hdr = strstr(out, "REPOSITORIES (20)");
@@ -429,8 +429,8 @@ static void test_pty_sidebar_repo_fit(const char *bin)
     assert(last_repo < changes_hdr);
     assert(strstr(out, "notes.txt") != NULL);
 
-    assert(write(mfd, "\x11", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 200);
+    assert(press(mfd, "\x11", 1) == 1);
+    drain_pty(mfd, out, sizeof(out));
     int status = 0;
     waitpid(pid, &status, 0);
     close(mfd);
@@ -469,6 +469,8 @@ static void test_pty_tab_number_select(const char *bin)
     struct winsize wsz = { .ws_row = 30, .ws_col = 110 };
     pid_t pid = fork();
     assert(pid >= 0);
+    app = pid;
+    target = 0;
     if (pid == 0) {
         close(mfd);
         setsid();
@@ -489,7 +491,7 @@ static void test_pty_tab_number_select(const char *bin)
     }
 
     char out[65536];
-    size_t n = drain_pty(mfd, out, sizeof(out), 800);
+    size_t n = drain_pty(mfd, out, sizeof(out));
     assert(n > 0);
     /* Top bar omits Alt+1/Alt+2 hints, aligns tab strip with main pane (col 38 on 110-col PTY),
      * and shows full 1:Git Graph title */
@@ -499,72 +501,70 @@ static void test_pty_tab_number_select(const char *bin)
     assert(strstr(out, "1:Git Graph") != NULL);
 
     /* Open tab 2 (Diff notes.txt) from Changes */
-    assert(write(mfd, "\t\r", 2) == 2);
+    assert(press(mfd, "\t\r", 2) == 2);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "2:Diff notes.txt", 3000));
     assert(strstr(out, "Unified Diff") != NULL);
 
     /* Focus sidebar (Alt+1 -> [Repos]), then press '1' -> selects & focuses Git Graph */
-    assert(write(mfd, "\0331", 2) == 2);
+    assert(press(mfd, "\0331", 2) == 2);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "[Repos]", 3000));
-    assert(write(mfd, "1", 1) == 1);
+    assert(press(mfd, "1", 1) == 1);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "[Workbench]", 3000));
     assert(strstr(out, "Git Graph | Repo: demo-repo") != NULL);
 
     /* Focus sidebar (Alt+1 -> [Repos]), then press '2' -> selects & focuses Diff tab */
-    assert(write(mfd, "\0331", 2) == 2);
+    assert(press(mfd, "\0331", 2) == 2);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "[Repos]", 3000));
-    assert(write(mfd, "2", 1) == 1);
+    assert(press(mfd, "2", 1) == 1);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "[Workbench]", 3000));
     assert(strstr(out, "Unified Diff") != NULL);
 
     /* Focus sidebar, press '0' when only 2 tabs exist -> safe no-op, stays in [Repos] */
-    assert(write(mfd, "\0331", 2) == 2);
+    assert(press(mfd, "\0331", 2) == 2);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "[Repos]", 3000));
-    assert(write(mfd, "0", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 200);
-    assert(write(mfd, "\x0c", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 200);
-    assert(strstr(out, "[Repos]") != NULL);
+    assert(press(mfd, "0", 1) == 1);
+    drain_pty(mfd, out, sizeof(out));
+    assert(press(mfd, "\x0c", 1) == 1);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "[Repos]", 3000));
 
     /* Open 8 more tabs (Ctrl+N x 8) to reach 10 tabs; all 10 (1..9, 0) must appear */
     for (int k = 0; k < 8; k++) {
-        assert(write(mfd, "\x0e", 1) == 1);
-        drain_pty(mfd, out, sizeof(out), 80);
+        assert(press(mfd, "\x0e", 1) == 1);
+        drain_pty(mfd, out, sizeof(out));
     }
-    assert(write(mfd, "\x0c", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 250);
-    assert(strstr(out, "1:") != NULL);
+    assert(press(mfd, "\x0c", 1) == 1);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "1:", 3000));
     assert(strstr(out, "2:") != NULL);
     assert(strstr(out, "9:") != NULL);
     assert(strstr(out, "0:") != NULL);
 
     /* Focus sidebar, press '0' -> selects & focuses 10th tab ([Workbench]) */
-    assert(write(mfd, "\0331", 2) == 2);
+    assert(press(mfd, "\0331", 2) == 2);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "[Repos]", 3000));
-    assert(write(mfd, "0", 1) == 1);
+    assert(press(mfd, "0", 1) == 1);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "[Workbench]", 3000));
     assert(strstr(out, "Git Graph | Repo: demo-repo") != NULL);
 
     /* Digits typed in search modal ('/1230') stay in prompt and don't switch tabs */
-    assert(write(mfd, "/1230", 5) == 5);
+    assert(press(mfd, "/1230", 5) == 5);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Find: 1230", 3000));
 
     /* A bracketed paste lands in the prompt, lines joined by a space */
     static const char paste[] = "\033[200~qz\nx\033[201~";
-    assert(write(mfd, paste, sizeof(paste) - 1) == (ssize_t)(sizeof(paste) - 1));
+    assert(press(mfd, paste, sizeof(paste) - 1) == (ssize_t)(sizeof(paste) - 1));
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Find: 1230qz x", 3000));
-    assert(write(mfd, "\033", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 150);
+    assert(press(mfd, "\033", 1) == 1);
+    drain_pty(mfd, out, sizeof(out));
 
     /* Pasted text outside a prompt never runs as commands: "q" would quit */
     static const char paste_q[] = "\033[200~q\033[201~";
-    assert(write(mfd, paste_q, sizeof(paste_q) - 1) == (ssize_t)(sizeof(paste_q) - 1));
-    drain_pty(mfd, out, sizeof(out), 200);
+    assert(press(mfd, paste_q, sizeof(paste_q) - 1) == (ssize_t)(sizeof(paste_q) - 1));
+    drain_pty(mfd, out, sizeof(out));
     assert(waitpid(pid, NULL, WNOHANG) == 0);
 
     /* Quit cleanly */
-    assert(write(mfd, "\x11", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 200);
+    assert(press(mfd, "\x11", 1) == 1);
+    drain_pty(mfd, out, sizeof(out));
 
     int status = 0;
     waitpid(pid, &status, 0);
@@ -619,6 +619,8 @@ int main(int argc, char **argv)
     struct winsize wsz = { .ws_row = 30, .ws_col = 110 };
     pid_t pid = fork();
     assert(pid >= 0);
+    app = pid;
+    target = 0;
     if (pid == 0) {
         close(mfd);
         setsid();
@@ -640,83 +642,70 @@ int main(int argc, char **argv)
     }
 
     char out[65536];
-    size_t n = drain_pty(mfd, out, sizeof(out), 800);
+    size_t n = drain_pty(mfd, out, sizeof(out));
     assert(n > 0);
     assert(strstr(out, "tam-knox") != NULL);
     assert(strstr(out, "demo-repo") != NULL);
     assert(strstr(out, "Initial README") != NULL);
 
     /* 1. Focus Git Graph (Alt+3), then press Enter -> opens Commit Details split */
-    assert(write(mfd, "\0333", 2) == 2);
-    drain_pty(mfd, out, sizeof(out), 150);
-    assert(write(mfd, "\r", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 250);
-    assert(strstr(out, "Commit Details:") != NULL);
+    assert(press(mfd, "\0333", 2) == 2);
+    drain_pty(mfd, out, sizeof(out));
+    assert(press(mfd, "\r", 1) == 1);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "Commit Details:", 3000));
 
     /* Press Enter on the changed file in Commit Details -> opens Diff Viewer, then 'd' toggles Side-by-Side Diff */
-    assert(write(mfd, "\r", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 200);
-    assert(strstr(out, "Unified Diff") != NULL);
+    assert(press(mfd, "\r", 1) == 1);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "Unified Diff", 3000));
 
-    assert(write(mfd, "d", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 200);
-    assert(strstr(out, "Side-by-Side Diff") != NULL);
+    assert(press(mfd, "d", 1) == 1);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "Side-by-Side Diff", 3000));
 
     /* Open Branch Modal (Alt+K) and close with Esc, then open Stash Modal (Alt+Z) and close with Esc */
-    assert(write(mfd, "\033k", 2) == 2);
-    drain_pty(mfd, out, sizeof(out), 200);
-    assert(strstr(out, "Branches: demo-repo") != NULL);
+    assert(press(mfd, "\033k", 2) == 2);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "Branches: demo-repo", 3000));
     /* Centered modals (110x30 -> box 88x26 at x0=12, y0=3) draw a 1-row top/bottom
      * and 2-col left/right pure-black border (\033[48;5;16m) around the box. */
     assert(strstr(out, "\033[2;10H\033[48;5;16m") != NULL);
     assert(strstr(out, "\033[3;10H\033[48;5;16m  \033[0m") != NULL);
     assert(strstr(out, "\033[3;100H\033[48;5;16m  \033[0m") != NULL);
     assert(strstr(out, "\033[29;10H\033[48;5;16m") != NULL);
-    assert(write(mfd, "\033", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 150);
+    assert(press(mfd, "\033", 1) == 1);
+    drain_pty(mfd, out, sizeof(out));
 
-    assert(write(mfd, "\033z", 2) == 2);
-    drain_pty(mfd, out, sizeof(out), 200);
-    assert(strstr(out, "Stashes: demo-repo") != NULL);
-    assert(write(mfd, "\033", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 150);
+    assert(press(mfd, "\033z", 2) == 2);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "Stashes: demo-repo", 3000));
+    assert(press(mfd, "\033", 1) == 1);
+    drain_pty(mfd, out, sizeof(out));
 
     /* 2. Switch sidebar to Explorer (Alt+2), filter with '/', then clear with Esc */
-    assert(write(mfd, "\0332", 2) == 2);
-    drain_pty(mfd, out, sizeof(out), 150);
-    assert(strstr(out, "EXPLORER") != NULL);
+    assert(press(mfd, "\0332", 2) == 2);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "EXPLORER", 3000));
 
-    assert(write(mfd, "/readme\r", 8) == 8);
-    drain_pty(mfd, out, sizeof(out), 200);
-    assert(strstr(out, "filter: \"readme\"") != NULL);
+    assert(press(mfd, "/readme\r", 8) == 8);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "filter: \"readme\"", 3000));
     assert(strstr(out, "README.md") != NULL);
 
-    assert(write(mfd, "\033", 1) == 1); /* Esc clears Explorer filter */
-    drain_pty(mfd, out, sizeof(out), 150);
-    assert(strstr(out, "Cleared Explorer filter") != NULL);
+    assert(press(mfd, "\033", 1) == 1); /* Esc clears Explorer filter */
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "Cleared Explorer filter", 3000));
 
     /* Expand demo-repo and open README.md */
-    assert(write(mfd, "j\rj\r", 4) == 4);
-    drain_pty(mfd, out, sizeof(out), 250);
-    assert(strstr(out, "Demo Repo") != NULL);
+    assert(press(mfd, "j\rj\r", 4) == 4);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "Demo Repo", 3000));
 
     /* 3. Toggle Raw Syntax mode ('R'), split vertically (Alt+V), test batch fetch (Alt+A),
      *    and test custom keymap.ini binding (F5 -> guidance), close, quit (Ctrl+Q) */
-    assert(write(mfd, "R", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 150);
-    assert(strstr(out, "Raw Syntax") != NULL);
+    assert(press(mfd, "R", 1) == 1);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "Raw Syntax", 3000));
 
-    assert(write(mfd, "\033v", 2) == 2);
-    drain_pty(mfd, out, sizeof(out), 150);
-    assert(strstr(out, "Split pane vertically") != NULL);
+    assert(press(mfd, "\033v", 2) == 2);
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "Split pane vertically", 3000));
 
-    assert(write(mfd, "\033a", 2) == 2); /* Alt+A runs multi-repo batch fetch */
-    drain_pty(mfd, out, sizeof(out), 250);
-    assert(strstr(out, "Fetched 0/1") != NULL);
+    assert(press(mfd, "\033a", 2) == 2); /* Alt+A runs multi-repo batch fetch */
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "Fetched 0/1", 3000));
 
-    assert(write(mfd, "\033[15~", 5) == 5); /* F5 bound to guidance via keymap.ini */
-    drain_pty(mfd, out, sizeof(out), 150);
-    assert(strstr(out, "Keybinding Guidance [Key] 1-") != NULL);
+    assert(press(mfd, "\033[15~", 5) == 5); /* F5 bound to guidance via keymap.ini */
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "Keybinding Guidance [Key] 1-", 3000));
     const char *first_key = strstr(out, "cycle-branch-filter"); /* B */
     const char *next_key = strstr(out, "branch-modal");        /* c */
     assert(first_key && next_key && first_key < next_key);
@@ -727,7 +716,7 @@ int main(int argc, char **argv)
     assert(strstr(out, "\033[29;10H\033[48;5;16m") != NULL);
 
     /* Switch to name order and back using the three guidance shortcuts. */
-    assert(write(mfd, "\t", 1) == 1);
+    assert(press(mfd, "\t", 1) == 1);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Keybinding Guidance [Command] 1-", 3000));
     const char *branch = strstr(out, "branch-modal");
     const char *cancel = strstr(out, "cancel-mode");
@@ -735,31 +724,29 @@ int main(int argc, char **argv)
     assert(has_guidance_columns(out, "branch-modal", "c C Alt+K"));
     assert(has_guidance_columns(out, "find", "Ctrl+F /"));
     assert(strstr(out, "Ctrl+F / /") == NULL);
-    assert(write(mfd, "\033[D", 3) == 3);
+    assert(press(mfd, "\033[D", 3) == 3);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Keybinding Guidance [Key] 1-", 3000));
-    assert(write(mfd, "\033[C", 3) == 3);
+    assert(press(mfd, "\033[C", 3) == 3);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Keybinding Guidance [Command] 1-", 3000));
 
     /* Scroll to the contextual help, then switch order and check keymap placement. */
-    assert(write(mfd, "\033[6~", 4) == 4); /* PageDown */
-    drain_pty(mfd, out, sizeof(out), 150);
-    assert(strstr(out, "Keybinding Guidance [Command] 13-") != NULL);
+    assert(press(mfd, "\033[6~", 4) == 4); /* PageDown */
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "Keybinding Guidance [Command] 13-", 3000));
 
-    assert(write(mfd, "\033[F", 3) == 3); /* End jumps to bottom of guidance */
-    drain_pty(mfd, out, sizeof(out), 150);
-    assert(strstr(out, "(Guidance)") != NULL);
+    assert(press(mfd, "\033[F", 3) == 3); /* End jumps to bottom of guidance */
+    assert(wait_for_pty_text(mfd, out, sizeof(out), "(Guidance)", 3000));
     assert(strstr(out, "Stash modal") != NULL);
     assert(strstr(out, "keymap.ini") != NULL);
 
-    assert(write(mfd, "\033[H", 3) == 3);
+    assert(press(mfd, "\033[H", 3) == 3);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Keybinding Guidance [Command] 1-", 3000));
-    assert(write(mfd, "\033[F", 3) == 3);
+    assert(press(mfd, "\033[F", 3) == 3);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "(Guidance)", 3000));
-    assert(write(mfd, "\t", 1) == 1);
+    assert(press(mfd, "\t", 1) == 1);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Keybinding Guidance [Key] 1-", 3000));
     for (int page = 0; page < 5 && !strstr(out, "F6*"); page++) {
-        assert(write(mfd, "\033[6~", 4) == 4);
-        drain_pty(mfd, out, sizeof(out), 150);
+        assert(press(mfd, "\033[6~", 4) == 4);
+        drain_pty(mfd, out, sizeof(out));
     }
     const char *f5 = strstr(out, "F5*");
     const char *f6 = strstr(out, "F6*");
@@ -770,50 +757,50 @@ int main(int argc, char **argv)
     /* The compact layout also puts the selected sort field first. */
     struct winsize narrow = { .ws_row = 30, .ws_col = 52 };
     assert(ioctl(mfd, TIOCSWINSZ, &narrow) == 0);
-    assert(write(mfd, "\t", 1) == 1);
+    assert(press(mfd, "\t", 1) == 1);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "  branch-modal  c C Alt+K", 3000));
     assert(strstr(out, "    Checkout or create a branch") != NULL);
-    assert(write(mfd, "\033[D", 3) == 3);
+    assert(press(mfd, "\033[D", 3) == 3);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "  B Alt+F  cycle-branch-filter", 3000));
     assert(ioctl(mfd, TIOCSWINSZ, &wsz) == 0);
-    drain_pty(mfd, out, sizeof(out), 150);
+    drain_pty(mfd, out, sizeof(out));
 
     /* Leave the split README tab open and open a second file. */
     const char open_other[] = "g\033" "2/z-refresh\rjj\r";
-    assert(write(mfd, open_other, sizeof(open_other) - 1) == (ssize_t)(sizeof(open_other) - 1));
+    assert(press(mfd, open_other, sizeof(open_other) - 1) == (ssize_t)(sizeof(open_other) - 1));
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Other before", 3000));
-    assert(write(mfd, "\033[F", 3) == 3); /* Move past the line count of the shorter replacement. */
+    assert(press(mfd, "\033[F", 3) == 3); /* Move past the line count of the shorter replacement. */
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Line 3/3", 3000));
     assert(tam_fs_write_atomic(md_file, "Split fresh\n", 12, 0, 0644) == 0);
     assert(tam_fs_write_atomic(other_file, "Other fresh", 11, 0, 0644) == 0);
-    assert(write(mfd, "u", 1) == 1);
+    assert(press(mfd, "u", 1) == 1);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Other fresh", 3000));
     assert(strstr(out, "Line 1/1") != NULL);
     assert(strstr(out, "Refreshed 1 repositories and 3 file views") != NULL);
-    assert(write(mfd, "3", 1) == 1); /* Show the inactive README split. */
+    assert(press(mfd, "3", 1) == 1); /* Show the inactive README split. */
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Split fresh", 3000));
     const char *first_split = strstr(out, "Split fresh");
     assert(first_split && strstr(first_split + strlen("Split fresh"), "Split fresh"));
-    assert(write(mfd, "\033b", 2) == 2); /* Widen the split headers. */
+    assert(press(mfd, "\033b", 2) == 2); /* Widen the split headers. */
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Raw Syntax", 3000));
-    assert(write(mfd, "R", 1) == 1);
+    assert(press(mfd, "R", 1) == 1);
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Rendered [R]", 3000));
 
     assert(unlink(md_file) == 0);
-    assert(write(mfd, "\x15", 1) == 1); /* Ctrl+U updates the same buffers. */
+    assert(press(mfd, "\x15", 1) == 1); /* Ctrl+U updates the same buffers. */
     assert(wait_for_pty_text(mfd, out, sizeof(out), "[Stale]", 3000));
     assert(strstr(out, "Split fresh") != NULL);
     assert(strstr(out, "2 stale") != NULL);
     assert(tam_fs_write_atomic(md_file, "Recovered\n", 10, 0, 0644) == 0);
     const char palette_update[] = "\x05" "update\r";
-    assert(write(mfd, palette_update, sizeof(palette_update) - 1) ==
+    assert(press(mfd, palette_update, sizeof(palette_update) - 1) ==
            (ssize_t)(sizeof(palette_update) - 1));
     assert(wait_for_pty_text(mfd, out, sizeof(out), "Recovered", 3000));
     assert(strstr(out, "[Stale]") == NULL);
     assert(strstr(out, "Rendered [R]") != NULL);
 
-    assert(write(mfd, "\x11", 1) == 1);
-    drain_pty(mfd, out, sizeof(out), 200);
+    assert(press(mfd, "\x11", 1) == 1);
+    drain_pty(mfd, out, sizeof(out));
 
     int status = 0;
     waitpid(pid, &status, 0);
@@ -863,6 +850,8 @@ int main(int argc, char **argv)
         struct winsize wwsz = { .ws_row = 28, .ws_col = 140 };
         pid_t wpid = fork();
         assert(wpid >= 0);
+        app = wpid;
+        target = 0;
         if (wpid == 0) {
             close(wmfd);
             setsid();
@@ -886,32 +875,32 @@ int main(int argc, char **argv)
         assert(wait_for_pty_text(wmfd, wout, sizeof(wout), "prose.html", 3000));
 
         /* Tab -> Changes, Enter -> open Working Tree Diff (wrapped by default) */
-        assert(write(wmfd, "\t\r", 2) == 2);
+        assert(press(wmfd, "\t\r", 2) == 2);
         assert(wait_for_pty_text(wmfd, wout, sizeof(wout), "Unified Diff [d/R]", 3000));
         assert(strstr(wout, "Wrap [w]") != NULL);
         assert(strstr(wout, "START_MARKER_ALPHA") != NULL);
         assert(strstr(wout, "END_MARKER_OMEGA") != NULL);
 
         /* 'w' disables wrap: tail is now clipped off the right edge */
-        assert(write(wmfd, "w", 1) == 1);
+        assert(press(wmfd, "w", 1) == 1);
         assert(wait_for_pty_text(wmfd, wout, sizeof(wout), "Word wrap disabled", 3000));
         assert(strstr(wout, "START_MARKER_ALPHA") != NULL);
         assert(strstr(wout, "END_MARKER_OMEGA") == NULL);
 
         /* 'w' re-enables wrap: tail is visible again */
-        assert(write(wmfd, "w", 1) == 1);
+        assert(press(wmfd, "w", 1) == 1);
         assert(wait_for_pty_text(wmfd, wout, sizeof(wout), "Word wrap enabled", 3000));
         assert(strstr(wout, "END_MARKER_OMEGA") != NULL);
 
         /* 'd' switches to Side-by-Side Diff with wrap still active */
-        assert(write(wmfd, "d", 1) == 1);
+        assert(press(wmfd, "d", 1) == 1);
         assert(wait_for_pty_text(wmfd, wout, sizeof(wout), "Side-by-Side Diff [d/R]", 3000));
         assert(strstr(wout, "Wrap [w]") != NULL);
         assert(strstr(wout, "START_MARKER_ALPHA") != NULL);
         assert(strstr(wout, "END_MARKER_OMEGA") != NULL);
 
-        assert(write(wmfd, "\x11", 1) == 1);
-        drain_pty(wmfd, wout, sizeof(wout), 200);
+        assert(press(wmfd, "\x11", 1) == 1);
+        drain_pty(wmfd, wout, sizeof(wout));
         int wstatus = 0;
         waitpid(wpid, &wstatus, 0);
         close(wmfd);
