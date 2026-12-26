@@ -1,0 +1,46 @@
+# P04: A new key layout
+
+- **Status:** Decided by Fred on 2026-12-26. Not built.
+- **Version:** next minor. Planned with the port to the shared terminal
+  interface (Tamlinux 0.9 slice NB47).
+- **Goal:** One key for each action. Plain letters act on the highlighted
+  item; `Alt` handles tabs, splits and the sidebar.
+
+## Keys
+
+| Keys | Action | Before |
+| --- | --- | --- |
+| `s` | stage or unstage the file | `Space` |
+| `c` | commit | `Alt+C`, `Ctrl+S` |
+| `f`, `F` | fetch this repository, fetch all | also `Alt+A` |
+| `l` | pull (new as its own action) | |
+| `p` | push, always asks (new as its own action) | |
+| `y` | sync: fetch, pull and push; always asks | `s`, `S`, `Alt+S` |
+| `o` | check out or create a branch | `c`, `C`, `Alt+K` |
+| `z` | stash | also `Z`, `Alt+Z` |
+| `1`, `2`, `3` | changes, explorer, graph | `Alt+1` to `Alt+3` |
+| `Alt+1` to `Alt+0` | pick a tab | `1` to `0` |
+| `Alt+P`, `Alt+N` | previous, next tab | `Alt+[`, `Alt+]` |
+| `Alt+B` | show or hide the sidebar | same |
+| `Alt+V`, `Alt+H` | split side by side, stacked | same |
+| `Tab`, `Shift+Tab` | move through all panes | also `Alt+W` |
+| `w`, `r`, `d` | wrap, rendered view, split diff | also `W`, `R`, `Alt+R`, `D`, `Alt+D` |
+| `e` | open in `tam-edit` | `Alt+E` |
+| `a` | graph: all branches or the current one | `B`, `Alt+F` |
+| `t` | whole file as it was at that commit | `v` |
+
+`Ctrl` keys keep the standard meanings, except that `Ctrl+S` no longer
+commits and `Ctrl+\` no longer cancels (`Escape` does). The shared list
+keys apply: `j` `k`, `b` `Space` to page, `v` to mark, `/` `n` `N`, `q`.
+`g`, `G`, `u` and `Q` are dropped; use `Ctrl+G`, `Ctrl+U` and `q`.
+
+## Migration (D97)
+
+The table's last column is the record of old keys. No aliases are kept.
+Say in the release note that `s` now stages instead of syncing. Action
+names stay, so a user `keymap.ini` still works.
+
+## Checks
+
+`make test`; every row above by a test; push and sync cannot run without
+an answer; `tam-idol/tools/idol-check` passes.

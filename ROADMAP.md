@@ -59,6 +59,12 @@ viewer, written in C17 on top of `libtam`.
 | **1.1.9** | Parse Git numbers with libtam's strict `tam_parse` | Develop |
 | **1.1.10** | Grow REPOSITORIES to fit all repos and shrink CHANGES to make room | Develop |
 
+### Phase PH04: A new key layout — [P04-key-layout.md](plans/P04-key-layout.md)
+
+| Version | Milestone | Status |
+| --- | --- | --- |
+| **1.2.0** | One key for each action, git actions on plain letters | Planned |
+
 ## How a milestone is done
 
 A milestone is done when its acceptance checks in the phase plan pass and
