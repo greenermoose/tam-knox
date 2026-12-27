@@ -18,14 +18,15 @@ and `tam-knox --binds`, which prints the keys in effect.
 | `f`, `F` | fetch this repository, fetch all of them |
 | `l` | pull, fast-forward only |
 | `p` | push, after asking |
-| `y` | sync: fetch, pull and push, after asking |
+| `y` | sync: fetch, pull and push; asks on a protected branch |
 | `o` | list the branches, to check one out or create one |
 | `z` | list the stashes |
 
-Push and sync ask first, with No marked. For `main`, `master` and `test`,
-or a branch that pushes to one of them, you type the branch name instead,
-because `y` both starts a sync and answers Yes. A sync with nothing to
-push asks Yes or No on every branch. Pasted text never answers a question.
+Push asks first, with No marked. Sync does not ask, except on `main`,
+`master` and `test`, or a branch that pushes to one of them. There, to push
+you type the branch name, because `y` both starts a sync and answers Yes,
+and a sync with nothing to push asks Yes or No. Tab and the arrows move the
+mark between Yes and No. Pasted text never answers a question.
 
 Pull and sync never merge. When both sides have new commits they change
 nothing and say so.

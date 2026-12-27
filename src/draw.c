@@ -634,7 +634,6 @@ int knox_ui_draw(knox_app_t *app)
         .hints = tam_tui_hints(t),
         .version = KNOX_VERSION,
         .name = "tam-knox",
-        .hints_left = true,
     };
     tam_tui_status(t, &status);
     return tam_tui_frame_end(t);

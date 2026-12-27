@@ -2,8 +2,8 @@
 
 #include <tam_uni.h>
 #include <tam.h>
-#if TAM_VERSION_MAJOR == 0 && TAM_VERSION_MINOR < 49
-#error "tam-knox needs libtam 0.49.0 or later"
+#if TAM_VERSION_MAJOR == 0 && TAM_VERSION_MINOR < 50
+#error "tam-knox needs libtam 0.50.0 or later"
 #endif
 
 #include <langinfo.h>

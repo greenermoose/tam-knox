@@ -1,0 +1,22 @@
+W22   sync without asking (1.2.2)
+
+Date: 2026-12-27
+Branch: dev
+Version: 1.2.2
+AI harness: Claude Code 2.1.358
+AI model: claude-sonnet-5-6
+
+GUIDANCE
+
+  "y should just sync to dev branches in tam-knox without requiring
+  answering a Yes No question. Where Yes No is required (for main
+  branches), allow Tab or arrow keys to toggle between Yes and No."
+
+DONE
+
+  - y syncs an unprotected branch without asking. main, master and test
+    are as before: the name is typed to push, and a sync with nothing to
+    push asks Yes or No. p (push) still asks everywhere.
+  - Tab and the arrows come from libtam 0.50.0.
+  - make test passes.
+  - Installed in ~/.local.

@@ -142,8 +142,11 @@ static void act_pull(knox_app_t *app)
     app_git_changed(app);
 }
 
-/* Ask before anything leaves this machine. The key that starts a sync also
- * answers Yes, so a protected branch wants its name typed instead. */
+static void push_now(knox_app_t *app, bool typed);
+
+/* A push asks first. A sync asks only on a protected branch. The key that
+ * starts a sync also answers Yes, so a push to such a branch wants its name
+ * typed instead. */
 static void ask_push(knox_app_t *app, bool sync)
 {
     knox_repo_t *repo = need_repo(app);
@@ -166,6 +169,10 @@ static void ask_push(knox_app_t *app, bool sync)
         snprintf(text, sizeof(text), "Type %.60s to push %d commit(s) of %.60s",
                  protected_branch, repo->ahead, repo->name);
         app_ask(app, ASK_PUSH_NAME, text, NULL, sync ? "Sync" : "Push");
+        return;
+    }
+    if (sync && !protected_branch) {
+        push_now(app, false);
         return;
     }
     const char *to = repo->upstream ? repo->upstream : "its remote";

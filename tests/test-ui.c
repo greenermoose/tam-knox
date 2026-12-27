@@ -630,22 +630,20 @@ static void test_push_pull_sync(void)
     keys("F");
     check(shown("Fetched 2/2"));
 
-    /* Sync asks even when only pulling. */
+    /* Sync of an unprotected branch does not ask. */
     push_from_elsewhere("Again");
     keys("y");
-    check(shown("Sync alpha: pull, then push 0 commit(s) to origin/dev?"));
-    keys("n");
-    check(app_repo(&app)->behind == 0 && shown("Nothing was pushed"));
-    keys("yy");
-    check(shown("pulled 1 commit(s)"));
+    check(tam_tui_modal(tui) == TAM_TUI_MODAL_NONE &&
+          shown("pulled 1 commit(s)"));
 
     /* A branch that has diverged is left as it is. */
     push_from_elsewhere("Theirs");
     git(alpha, "commit", "-q", "--allow-empty", "-m", "Ours");
     keys("l");
     check(shown("1 ahead and 1 behind") && !remote_has("alpha", "dev", "Ours"));
-    keys("yy");
-    check(!remote_has("alpha", "dev", "Ours"));
+    keys("y");
+    check(tam_tui_modal(tui) == TAM_TUI_MODAL_NONE &&
+          !remote_has("alpha", "dev", "Ours"));
     git(alpha, "reset", "-q", "--hard", "origin/dev");
 
     /* main wants its name. yy cannot push it. */
@@ -680,6 +678,18 @@ static void test_push_pull_sync(void)
     git(beta, "checkout", "-q", "main");
     keys("ymain" ENTER);
     check(shown("beta (main): pushed 1 commit(s)") && remote_has("beta", "main", "For main"));
+    /* With nothing to push, main still asks. No is marked; Tab and the arrows
+     * move the mark, and Enter takes it. */
+    keys("y");
+    check(shown("Sync beta: pull, then push 0 commit(s)") && shown("[>No<]"));
+    keys("\t");
+    check(shown("[>Yes<]"));
+    keys("\033[C");
+    check(shown("[>No<]"));
+    keys("\033[D" ENTER);
+    check(shown("up to date with remote"));
+    keys("y" ENTER);
+    check(shown("Nothing was pushed"));
     close_app();
 }
 
@@ -813,8 +823,7 @@ static void test_mouse(void)
 
     keys("1");
     click_hint("y Sync");
-    check(tam_tui_modal(tui) == TAM_TUI_MODAL_CONFIRM);
-    keys(ESC);
+    check(tam_tui_modal(tui) == TAM_TUI_MODAL_NONE);
     keys("o");
     click_hint("Ctrl+N New branch");
     check(tam_tui_modal(tui) == TAM_TUI_MODAL_PROMPT);
@@ -907,8 +916,7 @@ static void test_keymap(void)
     check(tam_tui_modal(tui) == TAM_TUI_MODAL_HELP);
     keys(ESC);
     keys("s");
-    check(tam_tui_modal(tui) == TAM_TUI_MODAL_CONFIRM);
-    keys(ESC);
+    check(tam_tui_modal(tui) == TAM_TUI_MODAL_NONE && shown("alpha (dev): "));
     keys("q");
     check(app.running);
     close_app();

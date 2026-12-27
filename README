@@ -13,7 +13,7 @@ Follows the tam-idol 1.8.1 standard.
 
 BUILD AND TRY
 
-  Needs a C17 compiler, Make, and libtam 0.49.0 or later
+  Needs a C17 compiler, Make, and libtam 0.50.0 or later
   with libtam-render and libtam-tui.
   LIBTAM_PREFIX defaults to $HOME/.local. The binary links libc and
   the static libtam archive.
@@ -39,7 +39,7 @@ KEYS
 
   s, v, c              Stage or unstage; mark several; commit
   f, F                 Fetch this repository, fetch all
-  l, p, y              Pull, push, sync; push and sync ask first
+  l, p, y              Pull, push, sync; push asks first; sync asks on main, master, test
   o, z                 Branches, stashes
   1, 2, 3              Changes, explorer, commit graph
   Alt+1 to Alt+0       Pick a tab; Alt+P and Alt+N step through them
