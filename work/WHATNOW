@@ -29,9 +29,9 @@ STATE
   libtam-tui (libtam 0.47.0). It is built and tested, not accepted. W20
   has the old-to-new key list for the release note.
 
-  1.2.4 is the packaged version, in Tamlinux 0.9.0. 1.1.6 to 1.1.10 (word wrap in diffs,
-  wrapped table cells, the sidebar split) still wait for a word from
-  Fred; 1.2.0 includes them.
+  1.2.4 is the packaged version, in Tamlinux 0.9.0. 1.1.6 to 1.1.10 (word
+  wrap in diffs, wrapped table cells, the sidebar split) still wait for a
+  word from Fred; 1.2.0 includes them.
 
   PH01 to PH03 are done (ROADMAP.md). arch/overview.md says what is
   where.
