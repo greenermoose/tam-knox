@@ -41,4 +41,20 @@ echo "$out_gr" | grep -q "First commit on dev" || {
     exit 1
 }
 
+# The keys in effect: view, key, action and title, with keymap.ini over them.
+fail() { echo "cli.sh: $1" >&2; exit 1; }
+tab="$(printf '\t')"
+printf '[keymap]\nF5 = repo-pull\n' > "$tmp/keymap.ini"
+binds="$(XDG_CONFIG_HOME="$tmp" HOME="$tmp" TAM_KNOX_KEYMAP="$tmp/keymap.ini" "$BIN" --binds)"
+for line in "s${tab}stage" "l${tab}repo-pull" "p${tab}repo-push" "F5${tab}repo-pull"; do
+    printf '%s\n' "$binds" | grep -q "^default${tab}${line}${tab}" ||
+        fail "--binds has no line for $line"
+done
+[ -z "$(printf '%s\n' "$binds" | awk -F "$tab" 'NF != 4')" ] || fail "--binds has odd lines"
+
+# Without a terminal there is an error and no screen.
+if out="$("$BIN" "$tmp" </dev/null 2>&1)"; then fail "ran without a terminal"; fi
+[ "$out" = "tam-knox: standard input and output must be a terminal" ] ||
+    fail "unexpected without a terminal: $out"
+
 echo "cli.sh: all CLI checks passed"

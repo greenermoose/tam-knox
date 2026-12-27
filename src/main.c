@@ -2,13 +2,11 @@
 
 #include <tam_uni.h>
 #include <tam.h>
-/* Built and tested against libtam 0.20.7 (libtam work/W36). */
-#if TAM_VERSION_MAJOR == 0 && (TAM_VERSION_MINOR < 20 || \
-    (TAM_VERSION_MINOR == 20 && TAM_VERSION_PATCH < 7))
-#error "tam-knox needs libtam 0.20.7 or later"
+#if TAM_VERSION_MAJOR == 0 && TAM_VERSION_MINOR < 47
+#error "tam-knox needs libtam 0.47.0 or later"
 #endif
 
-#include <locale.h>
+#include <langinfo.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,7 +22,8 @@ static void print_usage(FILE *out)
         "Options:\n"
         "  -s, --status        Print multi-repository status table and exit\n"
         "  -g, --graph [N]     Print commit graph for repository and exit\n"
-        "  -a, --ascii         Use ASCII box and graph characters\n"
+        "  -a, --ascii         Use ASCII characters only\n"
+        "      --binds         Print the keys in effect, tab-separated, and exit\n"
         "      --color         Force ANSI color output\n"
         "      --no-color      Disable ANSI color output\n"
         "  -v, --version       Print version and exit\n"
@@ -49,6 +48,8 @@ int main(int argc, char **argv)
         } else if (strcmp(arg, "-v") == 0 || strcmp(arg, "--version") == 0) {
             printf("tam-knox %s\n", KNOX_VERSION);
             return 0;
+        } else if (strcmp(arg, "--binds") == 0) {
+            return knox_print_binds();
         } else if (strcmp(arg, "-s") == 0 || strcmp(arg, "--status") == 0) {
             mode_status = true;
         } else if (strcmp(arg, "-g") == 0 || strcmp(arg, "--graph") == 0) {
@@ -83,6 +84,8 @@ int main(int argc, char **argv)
     const char *term = getenv("TERM");
     bool linux_vt = (term && strcmp(term, "linux") == 0);
     bool dumb = (!term || strcmp(term, "dumb") == 0);
+    bool ascii_text = force_ascii || dumb ||
+                      strcmp(nl_langinfo(CODESET), "UTF-8") != 0;
     bool no_color_env = (getenv("NO_COLOR") != NULL);
 
     bool use_color;
@@ -94,8 +97,10 @@ int main(int argc, char **argv)
         use_color = isatty(STDOUT_FILENO);
 
     knox_options_t opts = {
-        .ascii = force_ascii || linux_vt || dumb,
+        .ascii = ascii_text || linux_vt,
+        .ascii_text = ascii_text,
         .color = use_color,
+        .force_color = color_opt == 1,
         .linux_vt = linux_vt
     };
 

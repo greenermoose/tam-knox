@@ -1,22 +1,33 @@
 # tam-knox Architecture Overview
 
 `tam-knox` is a pure C17 terminal application linking only `libc` and
-`libtam.a` (`tam.h`, `tam_tty.h`, `tam_key.h`, `tam_pager.h`,
-`tam_uni.h`).
+the static `libtam` archives: `libtam.a`, `libtam-render.a` (`tam_render.h`)
+and `libtam-tui.a` (`tam_tui.h`) with the two it needs.
 
 ## Module Layout
 
 | Module | Files | Responsibility |
 | --- | --- | --- |
-| **Core & CLI** | `include/knox.h`, `src/main.c` | Argument parsing (`--status`, `--graph`, `--ascii`, `--no-color`, `--version`, `--help`), terminal lifecycle, top-level entry |
-| **Git Engine** | `src/git.c` | Multi-repo discovery, `git status --porcelain=v2 --branch -z` parser, path-scoped stage/unstage/commit, remote sync (`fetch`, `pull --ff-only`, `push`), non-destructive multi-repo batch fetch (`fetch-all`), branch listing/checkout/creation, stash management (`list`, `push`, `apply`, `pop`, `drop`, `show`), commit log & ref loader, commit details & numstat diff loader |
+| **Core & CLI** | `include/knox.h`, `src/main.c` | Argument parsing and entry; `src/print.c` prints `--status` and `--graph` |
+| **Git Engine** | `src/git.c` | Multi-repo discovery, `git status --porcelain=v2 --branch -z` parser, path-scoped stage/unstage/commit, remote fetch, fast-forward pull, push and sync, non-destructive multi-repo batch fetch (`fetch-all`), branch listing/checkout/creation, stash management (`list`, `push`, `apply`, `pop`, `drop`, `show`), commit log & ref loader, commit details & numstat diff loader |
 | **Git Graph** | `src/graph.c` | C17 implementation of `mhutchie.git-graph`'s `Vertex`, `Branch`, and `determinePath` layout algorithm + Unicode/ASCII cell matrix rasterizer |
 | **Explorer** | `src/explorer.c` | Lazy hierarchical directory tree with directory-first sorting, live case-insensitive substring filtering (bounded auto-descent preserving expand state), and live Git status decorations (`M`/`A`/`D`/`R`/`U` on files, dirty indicator dot on ancestor folders) |
-| **User Keymap** | `src/keymap.c` | `libtam` `tam_ini`-based parser and dispatcher for optional `~/.config/tamlinux/tam-knox/keymap.ini` overrides, physical key validation (rejecting `Meta+`), and `unbind` support |
+| **User Keymap** | `src/keymap.c` | `libtam` `tam_ini`-based parser for optional `~/.config/tamlinux/tam-knox/keymap.ini` overrides, physical key validation (rejecting `Meta+`), and `unbind` support |
 | **Syntax Lexer** | `src/syntax.c` | Zero-dependency C17 line tokenizer and ANSI colorizer for C/C++, Shell, Python, JS/TS/QML, JSON, YAML, TOML, INI, Makefile, Markdown, HTML, Rust, Go, and Unified Diffs |
 | **File & Diff Viewer** | `src/viewer.c`, with libtam-render (`tam_render.h`) | Dual-mode file viewer (Raw syntax-colored with line numbers & breadcrumb header vs. Rendered Markdown/HTML/Mermaid from libtam-render, shared with `tam-view`) and Unified / Side-by-Side Split Diff viewer |
-| **Split Panes & Tabs** | `src/pane.c` | Binary split-pane tree (`KNOX_SPLIT_V`, `KNOX_SPLIT_H`) inside each workbench tab, geometry layout, focus cycling, and hit-testing |
-| **Workbench TUI** | `src/workbench.c` | Screen compositor, Sidebar (Source Control Repos + Changes / Explorer), Tab Bar, Branch & Stash Modals (`Alt+K`, `Alt+Z`), Command Palette & Chord Composer (`Ctrl+E`), Guidance Overlay (`g` / `Ctrl+G`), and `tam_key` event loop |
+| **Split Panes & Tabs** | `src/pane.c` | Binary split-pane tree (`KNOX_SPLIT_V`, `KNOX_SPLIT_H`) inside each workbench tab, walked in order; `libtam-tui` divides the screen |
+| **Keys** | `src/binds.c` | One table for the keys, hints, menus, help and `--binds`, with `keymap.ini` over it |
+| **State** | `src/ui.c`, `src/ui.h` | What is open and chosen: repositories, marks, tabs, panes, lists |
+| **Drawing** | `src/draw.c`, `src/draw_doc.c` | The whole frame from the state; files and diffs are lists with one row per screen row, so rows take clicks |
+| **Actions** | `src/actions.c`, `src/git_actions.c` | What each action name does; `git_actions.c` holds everything that changes a repository, and its questions |
+| **Loop** | `src/run.c` | Terminal modes, input, resize, pause and the editor |
+
+## Input to screen
+
+`libtam-tui` turns bytes from the terminal into events: an action name, a
+row or pane that was clicked, an answer. `actions.c` changes the state, and
+`draw.c` draws the whole frame again. Nothing else writes to the screen, so
+`tests/test-ui.c` runs the program in memory by feeding it keys and clicks.
 
 ## Subprocess Safety
 

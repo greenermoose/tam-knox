@@ -46,3 +46,5 @@ IN THIS REPOSITORY
   PH03 / P03-filter-batch-fetch-and-keymap.md  0.3.0-1.0.1: Explorer substring filter,
                                            multi-repo and single-repo fetch, user
                                            keymap.ini, and 1.0 complete workbench
+  PH04 / P04-key-layout.md                 1.2.0: one key for each action, on
+                                           libtam-tui

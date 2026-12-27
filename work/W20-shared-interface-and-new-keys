@@ -1,0 +1,74 @@
+W20 - Shared terminal interface and the new keys (1.2.0)
+
+Date: 2026-12-27
+Branch: dev
+Version: 1.2.0
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+
+GUIDANCE
+
+  "Plan: Do the next work slice for tam-knox"
+  "Start the plan"
+
+  The slice is plans/P04-key-layout.md (Tamlinux 0.9 slice NB47).
+
+DONE
+
+  - The screens use libtam-tui (libtam 0.47.0). src/workbench.c is gone;
+    binds, ui, draw, draw_doc, actions, git_actions, run and print take
+    its place (arch/overview.md). The graph, diffs and syntax colors
+    are still ours.
+  - All keys of P04, from one table. tam-knox --binds prints them.
+  - The mouse: rows, tabs, hints, menus and the wheel.
+  - Pull and push are actions of their own. Push and sync always ask;
+    main, master and test want the branch name typed, also when a
+    branch of another name pushes to one of them.
+  - v marks files in Changes, and s stages all that are marked.
+  - Tests: test-ui runs the program in memory with every key of P04 and
+    the mouse. test-pty keeps what needs a real terminal. The tests now
+    remove their folders from /tmp; they never did before, because
+    tam_fs_remove_tree refuses a path.
+  - make test, make sanitize and tam-idol/tools/idol-check pass.
+
+FOR THE RELEASE NOTE
+
+  s now stages. It used to sync, which is now y.
+
+  Old key                 New key
+  Space (in Changes)      s
+  Alt+C, Ctrl+S           c
+  Alt+A                   F
+  s, S, Alt+S             y
+  c, C, Alt+K             o
+  Alt+N (new branch)      Ctrl+N in the list of branches
+  n (new stash)           Ctrl+N in the list of stashes
+  Z, Alt+Z                z
+  Alt+1, Alt+2, Alt+3     1, 2, 3
+  1 to 0 (tabs)           Alt+1 to Alt+0
+  Alt+[, Alt+]            Alt+P, Alt+N
+  Alt+W                   Tab, Shift+Tab
+  W                       w
+  R, Alt+R                r
+  D, Alt+D                d
+  Alt+E                   e
+  B, Alt+F                a
+  v (in a commit)         t
+  Ctrl+\                  Escape
+  G, u, Q                 g, Ctrl+U, q
+
+  Also different: r on a diff no longer turns it side by side (d does).
+  The help has one order. The Ctrl+E box no longer composes chords.
+  Rendered Markdown shows no italic or strikethrough. Names in a
+  keymap.ini still work.
+
+FAILED
+
+  The first terminal test waited for text that the screen never sends in
+  one piece: only changed cells are written. It now asks for a full
+  redraw, or waits for single words.
+
+HANDOFF
+
+  Fred's trial is pending. A Tamlinux delivery with 1.2.0 needs its
+  libtam pin at 0.47.0 or later.

@@ -3,102 +3,39 @@ WHATNOW
 What tam-knox is doing now and what comes next. Read this first;
 revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-27, after Fred decided the guide key
+Updated: 2026-12-27, after building 1.2.0 (W20)
 
 STATE
 
-  Brought tam-knox up to the tam-idol 1.8.1 standard (W17): migrated
-  ROADMAP.md to PH01–PH03 headings and zero-padded plans/P01–P03 files,
-  updated plans/README-plans and README, added tools/make-timer.lua, and
-  wired Makefile targets to the Make script timing standard (TIMING ?= 1).
+  1.2.0 on dev has the keys of plans/P04-key-layout.md and draws with
+  libtam-tui (libtam 0.47.0). It is built and tested, not accepted. W20
+  has the old-to-new key list for the release note.
 
-  1.1.13 on dev requires libtam 0.32.0: Mermaid subgraph titles and
-  wrapped member lists, plus dotted/thick edges and entity codes (W19).
-  Installed in ~/.local/bin for Fred's trial.
+  1.1.14 is the packaged version. 1.1.6 to 1.1.10 (word wrap in diffs,
+  wrapped table cells, the sidebar split) still wait for a word from
+  Fred; 1.2.0 includes them.
 
-  1.1.12 on dev requires libtam 0.31.4: Mermaid edge lists name both
-  ends by short name, and endpoint-style ids, quoted brackets and &
-  parse (W19). Installed in ~/.local/bin for Fred's trial.
-
-  1.1.11 on dev requires libtam 0.31.3, whose Mermaid renderer breaks
-  labels at <br/> instead of printing the tag (W19). Installed in
-  ~/.local/bin for Fred's trial.
-
-  1.1.10 on dev grows REPOSITORIES to one row per repository plus its
-  header and shrinks CHANGES to a header plus two rows when needed, so
-  all repositories fit without scrolling on a tall enough terminal.
-  Fred's trial is pending.
-
-  1.1.9 on dev: numbers from git output, diff hunk headers and --graph N
-  are parsed with libtam's strict tam_parse (libtam P04).
-
-  1.1.8 on dev: built and tested against libtam 0.20.7, which is
-  now the floor (libtam work/W36).
-
-  Version 1.1.7 on branch dev links libtam 0.15.2 so long Markdown and
-  HTML table cells wrap across lines instead of truncating with ellipses.
-  Fred's trial is pending.
-
-  Version 1.1.6 on branch dev word-wraps diff display panels by default
-  (both Unified Diff and Side-by-Side Diff) and adds w / W (toggle-wrap)
-  to toggle word wrap in File and Diff Viewer panes. Fred's trial is
-  pending.
-
-  Version 1.1.5 on branch dev puts the active guidance sort column first
-  and separates shortcut aliases with spaces.
-
-  Version 1.1.4 grouped guidance keys by modifier, then put letters,
-  digits, and special keys in that order within each group.
-
-  Version 1.1.3 added guidance sort controls and disk refresh across open
-  file views.
-
-  Version 1.1.2 (follows tam-idol 1.3.0; ROADMAP.md updated
-  in W11). Phases P1 (0.1.0-0.1.2), P2 (0.2.0), and
-  P3 (0.3.0-1.0.6), 1.0.7-1.1.1 (libtam 0.10.0-0.14.1), and 1.1.2
-  (scrollable word-wrapped guidance modal) are complete and pass make
-  test, make sanitize, and idol-check.
-
-  Features working in 1.0.5:
-  - Multi-repository Source Control sidebar (repository discovery,
-    branch name, dirty/clean state, changed files list, ahead/behind
-    count, path-scoped staging and committing, single-repo remote fetch
-    via f, single-repo remote sync via s / Alt+S with protected-branch
-    confirmation, and non-destructive multi-repo batch fetch via
-    Alt+A / F).
-  - Interactive Branch Checkout and Creation modal (Alt+K or c) and
-    Stash Management modal (Alt+Z or z).
-  - Side-by-Side Split Diff mode (d, D, Alt+D, or R in Diff Viewer).
-  - Git Graph commit history using the Vertex/Branch/determinePath lane
-    layout algorithm from mhutchie.git-graph, with inline ref badges and
-    a split Commit Details and Changed Files diff inspector.
-  - Folder Explorer tree with live Git status badges, live
-    case-insensitive substring filtering (/ or Ctrl+F, Esc to clear),
-    Return/Right on a repo to open and expand it in Explorer, Right/Left
-    to expand/collapse folders and move focus between Explorer and File
-    Viewer, and Backspace to return to Source Control.
-  - Optional user keymap.ini configuration via libtam tam_ini
-    (~/.config/tamlinux/tam-knox/keymap.ini or TAM_KNOX_KEYMAP).
-  - File and Diff Viewer with C11 syntax coloring and tam-view Markdown,
-    HTML, and Mermaid rendering, tabs (direct 1-9 and 0 focus/selection
-    with on-demand top-bar title shrinking), split panes, command
-    palette, and keybinding guidance (g / Ctrl+G).
+  PH01 to PH03 are done (ROADMAP.md). arch/overview.md says what is
+  where.
 
 NEXT
 
-  1. Port to the shared terminal interface (libtam-tui 0.47.0) with the
-     keys in plans/P04-key-layout.md, as one minor version. tam-file
-     0.3.7 is the pattern. Plain g stays the guide.
-  2. Follow up on the sidebar trial or other enhancements Fred selects.
+  1. Whatever Fred's trial of 1.2.0 shows.
+  2. Other enhancements Fred selects.
 
 WAITING FOR FRED
 
-  Try the sidebar split in 1.1.10. Tamlinux 0.8.7 (Run) includes it.
+  Try 1.2.0 in tam-last, tam-balm and the console. When it is accepted,
+  say so in P04 and ROADMAP.md.
 
 WATCH OUT
 
+  - A delivery with 1.2.0 needs its libtam pin at 0.47.0 or later, with
+    libtam-tui installed.
   - Never invoke git commit -a or git add -A: tam-knox commits only the
     explicitly staged file paths in the active repository.
-  - Pushing main or test always requires explicit user confirmation.
+  - Pushing always asks, and main, master and test want the name typed.
+    y starts a sync and also answers Yes, so never make that a plain
+    question.
   - Follow tam-idol/keys/keybindings.md: no Meta bindings, no Alt+Left/
     Right or Alt+F1..F12, and no double-acting Ctrl codes.

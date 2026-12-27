@@ -1,4 +1,5 @@
 #include "knox.h"
+#include "scratch.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -182,13 +183,58 @@ int main(void)
     assert(scount == 0);
     knox_stash_list_free(stashes, scount);
 
+    /* 9. Pull and push as their own actions. */
+    char *more = tam_path_join(repo_b, "more.txt");
+    assert(tam_fs_write_atomic(more, "more\n", 5, 0, 0644) == 0);
+    run_cmd((const char *[]){"git", "-C", repo_b, "add", "--", "more.txt", NULL});
+    run_cmd((const char *[]){"git", "-C", repo_b, "commit", "-m", "More", NULL});
+    assert(knox_repo_refresh_status(rb) == 0);
+    assert(knox_repo_protected_branch(rb) == NULL);
+    assert(knox_repo_pull(ra, sum, sizeof(sum)) == 0); /* nothing pushed yet */
+    assert(strstr(sum, "nothing to pull") != NULL);
+    assert(knox_repo_push(rb, false, sum, sizeof(sum)) == 0);
+    assert(strstr(sum, "pushed 1 commit(s)") != NULL && rb->ahead == 0);
+    assert(knox_repo_pull(ra, sum, sizeof(sum)) == 0);
+    assert(strstr(sum, "pulled 1 commit(s)") != NULL);
+    assert(strcmp(ra->head_hash, rb->head_hash) == 0);
+    assert(ra->change_count == 1); /* notes.txt is still there */
+    free(more);
+
+    /* A protected branch is not pushed without leave, whatever its name here. */
+    run_cmd((const char *[]){"git", "-C", repo_b, "checkout", "main", NULL});
+    run_cmd((const char *[]){"git", "-C", repo_b, "commit", "--allow-empty", "-m", "M", NULL});
+    assert(knox_repo_refresh_status(rb) == 0 && rb->ahead == 1);
+    assert(knox_repo_push(rb, false, sum, sizeof(sum)) == 1 && rb->ahead == 1);
+    run_cmd((const char *[]){"git", "-C", repo_b, "checkout", "-b", "work", "--track", "origin/main", NULL});
+    assert(knox_repo_refresh_status(rb) == 0);
+    assert(strcmp(knox_repo_protected_branch(rb), "main") == 0);
+    run_cmd((const char *[]){"git", "-C", repo_b, "checkout", "main", NULL});
+    assert(knox_repo_refresh_status(rb) == 0);
+    assert(knox_repo_push(rb, true, sum, sizeof(sum)) == 0 && rb->ahead == 0);
+
+    /* Diverged: neither pull nor sync changes anything. */
+    run_cmd((const char *[]){"git", "-C", repo_b, "checkout", "dev", NULL});
+    run_cmd((const char *[]){"git", "-C", repo_b, "commit", "--allow-empty", "-m", "B", NULL});
+    run_cmd((const char *[]){"git", "-C", repo_b, "push", NULL});
+    run_cmd((const char *[]){"git", "-C", repo_a, "commit", "--allow-empty", "-m", "A", NULL});
+    char before[64], after[64];
+    get_rev_parse(repo_a, "HEAD", before, sizeof(before));
+    assert(knox_repo_pull(ra, sum, sizeof(sum)) == -1);
+    assert(strstr(sum, "1 ahead and 1 behind") != NULL);
+    assert(knox_repo_sync(ra, false, sum, sizeof(sum)) == -1);
+    get_rev_parse(repo_a, "HEAD", after, sizeof(after));
+    assert(strcmp(before, after) == 0);
+    run_cmd((const char *[]){"git", "-C", repo_a, "reset", "--hard", "HEAD~1", NULL});
+    assert(knox_repo_pull(ra, sum, sizeof(sum)) == 0);
+    assert(knox_repo_refresh_status(rb) == 0);
+
     knox_workspace_free(&ws);
     free(notes_a);
     free(readme_a);
     free(repo_b);
     free(repo_a);
     free(remote_dir);
-    tam_fs_remove_tree(-100 /* AT_FDCWD */, ws_dir);
+    remove_scratch(ws_dir);
 
     printf("test-git: all tests passed\n");
     return 0;

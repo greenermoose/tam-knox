@@ -1,8 +1,8 @@
 # P04: A new key layout
 
-- **Status:** Decided by Fred on 2026-12-26, and `g` on 2026-12-27. Not
-  built.
-- **Version:** next minor. Planned with the port to the shared terminal
+- **Status:** Decided by Fred on 2026-12-26, and `g` on 2026-12-27.
+  Built 2026-12-27, not accepted.
+- **Version:** 1.2.0, with the port to the shared terminal
   interface (Tamlinux 0.9 slice NB47).
 - **Goal:** One key for each action. Plain letters act on the highlighted
   item; `Alt` handles tabs, splits and the sidebar.
@@ -36,6 +36,18 @@
 commits and `Ctrl+\` no longer cancels (`Escape` does). The shared list
 keys apply: `j` `k`, `b` `Space` to page, `v` to mark, `/` `n` `N`, `q`.
 `G`, `u` and `Q` are dropped; use `g`, `Ctrl+U` and `q`.
+
+## Settled while building
+
+- `y` starts a sync and also answers Yes, so two presses could have pushed
+  `main`. `main`, `master` and `test` ask for the branch name instead; other
+  branches ask Yes or No, with No marked.
+- Branches and stashes are lists in the main pane. `Ctrl+N` makes a new one
+  there. In the stash list `a` applies, `p` applies and removes, and `d`
+  drops after asking.
+- The help is in the table's order; sorting it by command name is gone.
+- Rendered Markdown shows no italic or strikethrough; `libtam-tui` has
+  neither.
 
 ## Migration (D97)
 

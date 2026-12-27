@@ -29,13 +29,15 @@ VERSION := $(shell cat VERSION)
 
 ifneq ($(wildcard $(LIBTAM_PREFIX)/include/tam.h),)
 LIBTAM_INC ?= $(LIBTAM_PREFIX)/include
-LIBTAM ?= $(LIBTAM_PREFIX)/lib/libtam-render.a $(LIBTAM_PREFIX)/lib/libtam.a
+LIBTAM_LIB ?= $(LIBTAM_PREFIX)/lib
 else
 LIBTAM_INC ?= ../libtam/include
-LIBTAM ?= ../libtam/build/libtam-render.a ../libtam/build/libtam.a
+LIBTAM_LIB ?= ../libtam/build
 endif
-# The document source, layout and Markdown/HTML/Mermaid renderers are
-# libtam-render (libtam 0.13.0), linked before libtam.
+# The terminal interface is libtam-tui, whose keys need the two after it. The
+# document source, layout and Markdown/HTML/Mermaid renderers are
+# libtam-render. All are linked before libtam.
+LIBTAM ?= $(addprefix $(LIBTAM_LIB)/libtam,-tui.a -actions.a -keymap.a -render.a .a)
 
 CPPFLAGS += -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 \
             -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 \
@@ -44,7 +46,8 @@ CPPFLAGS += -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700 \
 CFLAGS ?= -O2 -g
 override CFLAGS += -std=c17 -Wall -Wextra -Wpedantic -Wshadow -Wvla
 
-CORE_OBJECTS = $(addprefix $(BUILD)/,git.o graph.o explorer.o keymap.o syntax.o viewer.o pane.o workbench.o)
+CORE_OBJECTS = $(addprefix $(BUILD)/,git.o graph.o explorer.o keymap.o syntax.o viewer.o pane.o \
+  binds.o ui.o draw.o draw_doc.o actions.o git_actions.o run.o print.o)
 OBJECTS = $(BUILD)/main.o $(CORE_OBJECTS)
 
 all:
@@ -54,7 +57,7 @@ _all:
 	+@$(RUN_STAGE) "Build tam-knox" $(MAKE) $(PAR) --no-print-directory $(BUILD)/tam-knox
 
 libtam-check:
-	@printf '#include <tam.h>\n#if TAM_VERSION_MAJOR == 0 && TAM_VERSION_MINOR < 32\n#error libtam 0.32.0 or later required\n#endif\n#include <tam_render.h>\n' | $(CC) $(CPPFLAGS) -x c -fsyntax-only - || { echo 'tam-knox requires libtam 0.32.0 or later, with libtam-render' >&2; exit 1; }
+	@printf '#include <tam.h>\n#if TAM_VERSION_MAJOR == 0 && TAM_VERSION_MINOR < 47\n#error libtam 0.47.0 or later required\n#endif\n#include <tam_render.h>\n#include <tam_tui.h>\n' | $(CC) $(CPPFLAGS) -x c -fsyntax-only - || { echo 'tam-knox requires libtam 0.47.0 or later, with libtam-render and libtam-tui' >&2; exit 1; }
 
 $(OBJECTS): | libtam-check
 
@@ -68,24 +71,27 @@ $(BUILD)/%.o: src/%.c VERSION
 $(BUILD)/test-graph: tests/test-graph.c $(CORE_OBJECTS) $(LIBTAM)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^
 
-$(BUILD)/test-git: tests/test-git.c $(CORE_OBJECTS) $(LIBTAM)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^
+$(BUILD)/test-git: tests/test-git.c tests/scratch.h $(CORE_OBJECTS) $(LIBTAM)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(filter-out %.h,$^)
 
 $(BUILD)/test-syntax-render: tests/test-syntax-render.c $(CORE_OBJECTS) $(LIBTAM)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^
 
-$(BUILD)/test-p3: tests/test-p3.c $(CORE_OBJECTS) $(LIBTAM)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^
+$(BUILD)/test-p3: tests/test-p3.c tests/scratch.h $(CORE_OBJECTS) $(LIBTAM)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(filter-out %.h,$^)
 
-$(BUILD)/test-pty: tests/test-pty.c tests/pty-settle.h VERSION | libtam-check
+$(BUILD)/test-ui: tests/test-ui.c tests/scratch.h $(CORE_OBJECTS) $(LIBTAM)
+	$(CC) $(CPPFLAGS) -Isrc $(CFLAGS) $(LDFLAGS) -o $@ $(filter-out %.h,$^)
+
+$(BUILD)/test-pty: tests/test-pty.c tests/pty-settle.h tests/scratch.h VERSION | libtam-check
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< $(LIBTAM)
 
 test:
 	+@$(RUN_SESSION) "tam-knox: test" $(MAKE) --no-print-directory _test
 
 _test:
-	+@$(RUN_STAGE) "Build test suite" $(MAKE) $(PAR) --no-print-directory $(BUILD)/tam-knox $(BUILD)/test-graph $(BUILD)/test-git $(BUILD)/test-syntax-render $(BUILD)/test-p3 $(BUILD)/test-pty
-	@$(RUN_STAGE) "Unit tests" sh -c '$(BUILD)/test-graph && $(BUILD)/test-git && $(BUILD)/test-syntax-render && $(BUILD)/test-p3'
+	+@$(RUN_STAGE) "Build test suite" $(MAKE) $(PAR) --no-print-directory $(BUILD)/tam-knox $(BUILD)/test-graph $(BUILD)/test-git $(BUILD)/test-syntax-render $(BUILD)/test-p3 $(BUILD)/test-ui $(BUILD)/test-pty
+	@$(RUN_STAGE) "Unit tests" sh -c '$(BUILD)/test-graph && $(BUILD)/test-git && $(BUILD)/test-syntax-render && $(BUILD)/test-p3 && $(BUILD)/test-ui'
 	@$(RUN_STAGE) "PTY tests" $(BUILD)/test-pty $(BUILD)/tam-knox
 	@$(RUN_STAGE) "CLI tests" sh tests/cli.sh $(BUILD)/tam-knox $(VERSION)
 

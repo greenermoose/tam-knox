@@ -3,8 +3,8 @@
 `tam-knox` is Tamlinux's terminal multi-repository Git workbench and file
 viewer, written in C17 on top of `libtam`.
 
-- **Current version:** `1.1.14` (branch `dev`)
-- **Progress:** All 3 phases done (in maintenance)
+- **Current version:** `1.2.0` (branch `dev`)
+- **Progress:** PH01 to PH03 done; PH04 built, not accepted
 - **Versioning:** Semantic versioning; minor adds features or capabilities,
   patch fixes defects or refines UI and bindings.
 
@@ -15,6 +15,7 @@ viewer, written in C17 on top of `libtam`.
 | **PH01** | 0.1.0–0.1.2 | Initial multi-repo Git workbench, commit graph, explorer, file viewer, and palette | [P01-initial-workbench.md](plans/P01-initial-workbench.md) | Done (2026-11-25) |
 | **PH02** | 0.2.0 | Branch checkout/creation modal, stash management, and side-by-side split diff | [P02-branch-stash-and-split-diff.md](plans/P02-branch-stash-and-split-diff.md) | Done (2026-11-25) |
 | **PH03** | 0.3.0–1.1.10 | File filtering, batch fetch, user keymaps, v1.0 completion, libtam integration, and UX polish | [P03-filter-batch-fetch-and-keymap.md](plans/P03-filter-batch-fetch-and-keymap.md) | 1.1.10 in Develop |
+| **PH04** | 1.2.0 | One key for each action, on the shared terminal interface | [P04-key-layout.md](plans/P04-key-layout.md) | Built, not accepted |
 
 ## Phases and milestones
 
@@ -63,7 +64,7 @@ viewer, written in C17 on top of `libtam`.
 
 | Version | Milestone | Status |
 | --- | --- | --- |
-| **1.2.0** | One key for each action, git actions on plain letters | Planned |
+| **1.2.0** | One key for each action, git actions on plain letters, mouse, and the screens on `libtam-tui` (libtam 0.47.0) | Built 2026-12-27, not accepted |
 
 ## How a milestone is done
 

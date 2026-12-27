@@ -1,4 +1,5 @@
 #include "knox.h"
+#include "scratch.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -82,7 +83,7 @@ static void test_explorer_filter(void)
     free(build_dir);
     free(docs_dir);
     free(src_dir);
-    tam_fs_remove_tree(-100, root);
+    remove_scratch(root);
 }
 
 static void test_explorer_reveal(void)
@@ -138,7 +139,7 @@ static void test_explorer_reveal(void)
     free(repo_b);
     free(nested_parent);
     free(repo_a);
-    tam_fs_remove_tree(-100, root);
+    remove_scratch(root);
 }
 
 static size_t g_progress_calls = 0;
@@ -232,27 +233,7 @@ static void test_batch_fetch(void)
     free(repo_b);
     free(repo_a);
     free(remote_dir);
-    tam_fs_remove_tree(-100, ws_dir);
-}
-
-static void test_guidance_key_order(void)
-{
-    static const char *const ordered[] = {
-        "a / Ctrl+A", "Z", "0 / 1-9", "9", "Esc", "F5", "F6", "Tab", "Shift+Tab",
-        "Alt+A", "Alt+Shift+A", "Alt+Z", "Alt+0", "Alt+9", "Alt+Esc", "Alt+Tab",
-        "Ctrl+Alt+A", "Ctrl+Z", "Ctrl+0", "Ctrl+Esc", "Ctrl+Tab",
-        "Meta+A", "Ctrl+Meta+Z", "Meta+0", "Meta+Esc", "Meta+Tab"
-    };
-    size_t count = sizeof(ordered) / sizeof(ordered[0]);
-    for (size_t i = 0; i < count; i++) {
-        for (size_t j = i + 1; j < count; j++) {
-            assert(knox_guidance_compare_keys(ordered[i], ordered[j]) < 0);
-            assert(knox_guidance_compare_keys(ordered[j], ordered[i]) > 0);
-        }
-    }
-    assert(knox_guidance_compare_keys("K / Ctrl+K", "k") == 0);
-    assert(knox_guidance_compare_keys("Alt+Ctrl+A", "Ctrl+Alt+A") == 0);
-    assert(knox_guidance_compare_keys("Alt+Z", "Alt++") < 0);
+    remove_scratch(ws_dir);
 }
 
 static void test_keymap_ini(void)
@@ -298,9 +279,14 @@ static void test_keymap_ini(void)
     assert(km.count == 3);
     assert(km.warning_count == 2); /* Meta+Q + nonexistent-widget */
 
-    tam_key_event_t ev_f5 = { .type = TAM_KEY_F5, .codepoint = 0, .mods = 0 };
-    const char *w = knox_keymap_lookup(&km, &ev_f5);
-    assert(w != NULL && strcmp(w, "update") == 0);
+    assert(km.entries[0].type == TAM_KEY_F5 &&
+           strcmp(km.entries[0].widget, "update") == 0);
+    assert(strcmp(km.entries[1].key_label, "Alt+X") == 0 &&
+           strcmp(km.entries[1].widget, "fetch-all") == 0);
+    assert(strcmp(km.entries[2].widget, "unbind") == 0);
+    assert(knox_keymap_is_valid_widget("repo-pull"));
+    assert(knox_keymap_is_valid_widget("repo-push"));
+    assert(knox_keymap_is_valid_widget("stage-or-page-down"));
     assert(knox_keymap_is_valid_widget("repo-fetch"));
     assert(knox_keymap_is_valid_widget("explore-repo"));
     assert(knox_keymap_is_valid_widget("toggle-wrap"));
@@ -309,18 +295,6 @@ static void test_keymap_ini(void)
     assert(knox_keymap_is_valid_widget("tab-9"));
     assert(knox_keymap_is_valid_widget("tab-0"));
     assert(!knox_keymap_is_valid_widget("tab-10"));
-
-    tam_key_event_t ev_ax = { .type = TAM_KEY_CHAR, .codepoint = 'x', .mods = TAM_MOD_ALT };
-    w = knox_keymap_lookup(&km, &ev_ax);
-    assert(w != NULL && strcmp(w, "fetch-all") == 0);
-
-    tam_key_event_t ev_q = { .type = TAM_KEY_CHAR, .codepoint = 'q', .mods = 0 };
-    w = knox_keymap_lookup(&km, &ev_q);
-    assert(w != NULL && strcmp(w, "unbind") == 0);
-
-    char found_key[32] = "";
-    assert(knox_keymap_find_widget_key(&km, "fetch-all", found_key, sizeof(found_key)));
-    assert(strcmp(found_key, "Alt+X") == 0);
 
     knox_keymap_free(&km);
 }
@@ -331,7 +305,6 @@ int main(void)
     test_explorer_reveal();
     test_batch_fetch();
     test_keymap_ini();
-    test_guidance_key_order();
     printf("test-p3: all explorer filter, reveal, batch fetch, and keymap.ini tests passed\n");
     return 0;
 }

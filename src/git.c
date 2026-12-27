@@ -3,6 +3,7 @@
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -443,7 +444,7 @@ int knox_repo_commit_staged(knox_repo_t *repo, const char *message,
     }
     if (repo->staged_count == 0) {
         if (out_summary && sumcap > 0)
-            snprintf(out_summary, sumcap, "No staged files to commit (press Space on a file to stage)");
+            snprintf(out_summary, sumcap, "No staged files to commit (stage one in Changes first)");
         return -1;
     }
 
@@ -490,132 +491,177 @@ int knox_repo_commit_staged(knox_repo_t *repo, const char *message,
     return rc;
 }
 
+const char *knox_repo_protected_branch(const knox_repo_t *repo)
+{
+    if (!repo)
+        return NULL;
+    if (knox_branch_needs_push_confirm(repo->branch))
+        return repo->branch;
+    /* A branch with another name may still push to a protected one. */
+    const char *slash = repo->upstream ? strchr(repo->upstream, '/') : NULL;
+    return (slash && knox_branch_needs_push_confirm(slash + 1)) ? slash + 1 : NULL;
+}
+
+static void summarize(char *out, size_t cap, const char *fmt, ...)
+    __attribute__((format(printf, 3, 4)));
+
+/* One line: Git's messages end at their first newline. */
+static void summarize(char *out, size_t cap, const char *fmt, ...)
+{
+    if (!out || cap == 0)
+        return;
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(out, cap, fmt, ap);
+    va_end(ap);
+    out[strcspn(out, "\n")] = '\0';
+}
+
+static const char *branch_name(const knox_repo_t *repo)
+{
+    return repo->branch ? repo->branch : "?";
+}
+
+static bool repo_has_remote(const knox_repo_t *repo)
+{
+    const char *argv[] = { "git", "-C", repo->root_path, "remote", NULL };
+    tam_exec_result_t res = tam_exec(argv, GIT_DEFAULT_TIMEOUT_MS);
+    bool found = res.exit_code == 0 && res.stdout_buf && res.stdout_buf[0];
+    tam_exec_result_free(&res);
+    return found;
+}
+
+/* Run "git <verb> [option]" against the remote, then read the new status. */
+static int repo_remote_step(knox_repo_t *repo, const char *verb,
+                            const char *option, char *out, size_t cap)
+{
+    const char *argv[] = { "git", "-C", repo->root_path, verb, option, NULL };
+    tam_exec_result_t res = tam_exec(argv, GIT_NET_TIMEOUT_MS);
+    int rc = res.exit_code == 0 ? 0 : -1;
+    if (rc != 0)
+        summarize(out, cap, "%s: %s failed: %s", repo->name, verb,
+                  (res.stderr_buf && *res.stderr_buf) ? res.stderr_buf : "error");
+    tam_exec_result_free(&res);
+    knox_repo_refresh_status(repo);
+    return rc;
+}
+
+/* Fast-forward if behind, after a fetch. *pulled is the commits taken in. */
+static int repo_fast_forward(knox_repo_t *repo, int *pulled,
+                             char *out, size_t cap)
+{
+    *pulled = 0;
+    if (repo->behind <= 0)
+        return 0;
+    if (repo->ahead > 0) {
+        summarize(out, cap, "%s (%s): %d ahead and %d behind %s; merge or rebase first",
+                  repo->name, branch_name(repo), repo->ahead, repo->behind,
+                  repo->upstream ? repo->upstream : "its remote");
+        return -1;
+    }
+    int behind = repo->behind;
+    if (repo_remote_step(repo, "pull", "--ff-only", out, cap) != 0)
+        return -1;
+    *pulled = behind;
+    return 0;
+}
+
+static void remember_summary(knox_repo_t *repo, const char *summary, size_t cap)
+{
+    free(repo->last_sync_msg);
+    repo->last_sync_msg = (summary && cap > 0) ? xstrdup(summary) : NULL;
+}
+
+int knox_repo_pull(knox_repo_t *repo, char *out_summary, size_t sumcap)
+{
+    if (!repo || !repo->root_path)
+        return -1;
+    int pulled = 0;
+    if (!repo_has_remote(repo)) {
+        summarize(out_summary, sumcap, "%s: no remote configured", repo->name);
+        return -1;
+    }
+    if (repo_remote_step(repo, "fetch", "--prune", out_summary, sumcap) != 0)
+        return -1;
+    if (!repo->upstream || !*repo->upstream) {
+        summarize(out_summary, sumcap, "%s: %s has no upstream branch",
+                  repo->name, branch_name(repo));
+        return -1;
+    }
+    if (repo_fast_forward(repo, &pulled, out_summary, sumcap) != 0)
+        return -1;
+    if (pulled > 0)
+        summarize(out_summary, sumcap, "%s (%s): pulled %d commit(s)",
+                  repo->name, branch_name(repo), pulled);
+    else
+        summarize(out_summary, sumcap, "%s (%s): nothing to pull",
+                  repo->name, branch_name(repo));
+    remember_summary(repo, out_summary, sumcap);
+    return 0;
+}
+
+int knox_repo_push(knox_repo_t *repo, bool allow_protected_push,
+                   char *out_summary, size_t sumcap)
+{
+    if (!repo || !repo->root_path)
+        return -1;
+    const char *protected_branch = knox_repo_protected_branch(repo);
+    if (!allow_protected_push && protected_branch) {
+        summarize(out_summary, sumcap, "Confirm push of %d commit(s) to %s in %s",
+                  repo->ahead, protected_branch, repo->name);
+        return 1;
+    }
+    int ahead = repo->ahead;
+    if (repo_remote_step(repo, "push", NULL, out_summary, sumcap) != 0)
+        return -1;
+    summarize(out_summary, sumcap, "%s (%s): pushed %d commit(s)",
+              repo->name, branch_name(repo), ahead);
+    remember_summary(repo, out_summary, sumcap);
+    return 0;
+}
+
 int knox_repo_sync(knox_repo_t *repo, bool allow_protected_push,
                    char *out_summary, size_t sumcap)
 {
     if (!repo || !repo->root_path)
         return -1;
-
-    /* 1. Check if remote exists */
-    const char *rem_argv[] = { "git", "-C", repo->root_path, "remote", NULL };
-    tam_exec_result_t rem_res = tam_exec(rem_argv, GIT_DEFAULT_TIMEOUT_MS);
-    bool has_remote = (rem_res.exit_code == 0 && rem_res.stdout_buf &&
-                       rem_res.stdout_buf[0] != '\0');
-    tam_exec_result_free(&rem_res);
-    if (!has_remote) {
-        if (out_summary && sumcap > 0)
-            snprintf(out_summary, sumcap, "%s: no remote configured", repo->name);
+    if (!repo_has_remote(repo)) {
+        summarize(out_summary, sumcap, "%s: no remote configured", repo->name);
         return -1;
     }
 
-    /* 2. Protected branch check before pushing main or test */
-    if (!allow_protected_push && repo->ahead > 0 &&
-        knox_branch_needs_push_confirm(repo->branch)) {
-        if (out_summary && sumcap > 0) {
-            snprintf(out_summary, sumcap,
-                     "Confirm push of %d commit(s) to protected branch '%s' in %s? (y/N)",
-                     repo->ahead, repo->branch, repo->name);
+    /* Before the fetch, and again after it, when ahead may have changed. */
+    for (int pass = 0; pass < 2; pass++) {
+        const char *protected_branch = knox_repo_protected_branch(repo);
+        if (!allow_protected_push && repo->ahead > 0 && protected_branch) {
+            summarize(out_summary, sumcap, "Confirm push of %d commit(s) to %s in %s",
+                      repo->ahead, protected_branch, repo->name);
+            return 1; /* Needs user confirmation */
         }
-        return 1; /* Needs user confirmation */
-    }
-
-    /* 3. Fetch */
-    const char *fetch_argv[] = {
-        "git", "-C", repo->root_path, "fetch", "--prune", NULL
-    };
-    tam_exec_result_t fetch_res = tam_exec(fetch_argv, GIT_NET_TIMEOUT_MS);
-    if (fetch_res.exit_code != 0) {
-        if (out_summary && sumcap > 0) {
-            snprintf(out_summary, sumcap, "%s: fetch failed: %s",
-                     repo->name,
-                     fetch_res.stderr_buf ? fetch_res.stderr_buf : "error");
-            char *nl = strchr(out_summary, '\n');
-            if (nl) *nl = '\0';
-        }
-        tam_exec_result_free(&fetch_res);
-        return -1;
-    }
-    tam_exec_result_free(&fetch_res);
-    knox_repo_refresh_status(repo);
-
-    /* Re-check protected branch after fetch in case ahead > 0 */
-    if (!allow_protected_push && repo->ahead > 0 &&
-        knox_branch_needs_push_confirm(repo->branch)) {
-        if (out_summary && sumcap > 0) {
-            snprintf(out_summary, sumcap,
-                     "Confirm push of %d commit(s) to protected branch '%s' in %s? (y/N)",
-                     repo->ahead, repo->branch, repo->name);
-        }
-        return 1;
+        if (pass == 0 &&
+            repo_remote_step(repo, "fetch", "--prune", out_summary, sumcap) != 0)
+            return -1;
     }
 
     int pulled = 0;
     int pushed = 0;
-
-    /* 4. Fast-forward pull if behind */
-    if (repo->behind > 0) {
-        int prev_behind = repo->behind;
-        const char *pull_argv[] = {
-            "git", "-C", repo->root_path, "pull", "--ff-only", NULL
-        };
-        tam_exec_result_t pull_res = tam_exec(pull_argv, GIT_NET_TIMEOUT_MS);
-        if (pull_res.exit_code != 0) {
-            if (out_summary && sumcap > 0) {
-                snprintf(out_summary, sumcap, "%s: pull --ff-only failed: %s",
-                         repo->name,
-                         pull_res.stderr_buf ? pull_res.stderr_buf : "diverged");
-                char *nl = strchr(out_summary, '\n');
-                if (nl) *nl = '\0';
-            }
-            tam_exec_result_free(&pull_res);
-            knox_repo_refresh_status(repo);
-            return -1;
-        }
-        tam_exec_result_free(&pull_res);
-        pulled = prev_behind;
-        knox_repo_refresh_status(repo);
-    }
-
-    /* 5. Push if ahead */
+    if (repo_fast_forward(repo, &pulled, out_summary, sumcap) != 0)
+        return -1;
     if (repo->ahead > 0) {
-        int prev_ahead = repo->ahead;
-        const char *push_argv[] = {
-            "git", "-C", repo->root_path, "push", NULL
-        };
-        tam_exec_result_t push_res = tam_exec(push_argv, GIT_NET_TIMEOUT_MS);
-        if (push_res.exit_code != 0) {
-            if (out_summary && sumcap > 0) {
-                snprintf(out_summary, sumcap, "%s: push failed: %s",
-                         repo->name,
-                         push_res.stderr_buf ? push_res.stderr_buf : "error");
-                char *nl = strchr(out_summary, '\n');
-                if (nl) *nl = '\0';
-            }
-            tam_exec_result_free(&push_res);
-            knox_repo_refresh_status(repo);
+        pushed = repo->ahead;
+        if (repo_remote_step(repo, "push", NULL, out_summary, sumcap) != 0)
             return -1;
-        }
-        tam_exec_result_free(&push_res);
-        pushed = prev_ahead;
-        knox_repo_refresh_status(repo);
     }
 
-    if (out_summary && sumcap > 0) {
-        if (pulled > 0 && pushed > 0)
-            snprintf(out_summary, sumcap, "%s (%s): synced (pulled %d, pushed %d)",
-                     repo->name, repo->branch, pulled, pushed);
-        else if (pulled > 0)
-            snprintf(out_summary, sumcap, "%s (%s): pulled %d commit(s)",
-                     repo->name, repo->branch, pulled);
-        else if (pushed > 0)
-            snprintf(out_summary, sumcap, "%s (%s): pushed %d commit(s)",
-                     repo->name, repo->branch, pushed);
-        else
-            snprintf(out_summary, sumcap, "%s (%s): up to date with remote",
-                     repo->name, repo->branch);
-    }
-    free(repo->last_sync_msg);
-    repo->last_sync_msg = (out_summary && sumcap > 0) ? xstrdup(out_summary) : NULL;
+    const char *name = repo->name;
+    const char *branch = branch_name(repo);
+    if (pulled > 0)
+        summarize(out_summary, sumcap, "%s (%s): pulled %d commit(s)", name, branch, pulled);
+    else if (pushed > 0)
+        summarize(out_summary, sumcap, "%s (%s): pushed %d commit(s)", name, branch, pushed);
+    else
+        summarize(out_summary, sumcap, "%s (%s): up to date with remote", name, branch);
+    remember_summary(repo, out_summary, sumcap);
     return 0;
 }
 

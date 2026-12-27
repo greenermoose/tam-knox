@@ -1,6 +1,5 @@
 #include "knox.h"
 
-#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,9 +15,14 @@ static const char *const VALID_WIDGETS[] = {
     "focus-next",
     "focus-prev",
     "open-or-inspect",
-    "stage-or-page-down",
+    "stage",
+    "mark",
+    "view-commit-file",
+    "stage-or-page-down", /* before 1.2.0: stage in Changes, else page down */
     "repo-fetch",
     "repo-sync",
+    "repo-pull",
+    "repo-push",
     "fetch-all",
     "commit-prompt",
     "branch-modal",
@@ -54,6 +58,7 @@ static const char *const VALID_WIDGETS[] = {
     "guidance",
     "clear-screen",
     "quit",
+    "pause",
     /* Navigation & mode widgets bindable via keymap.ini */
     "move-up",
     "move-down",
@@ -247,101 +252,4 @@ int knox_keymap_load_default(knox_keymap_t *km)
         return knox_keymap_load_file(km, fallback);
 
     return 0; /* Missing keymap.ini is normal: defaults apply */
-}
-
-const char *knox_keymap_lookup(const knox_keymap_t *km,
-                               const tam_key_event_t *ev)
-{
-    if (!km || !ev || km->count == 0)
-        return NULL;
-
-    /* Parsed names match decoded events field for field. */
-    uint32_t cp = ev->codepoint;
-    unsigned mods = ev->mods;
-
-    for (size_t i = 0; i < km->count; i++) {
-        const knox_keybind_t *e = &km->entries[i];
-        if (e->type == ev->type && e->mods == mods) {
-            if (ev->type != TAM_KEY_CHAR || e->codepoint == cp)
-                return e->widget;
-        }
-    }
-    return NULL;
-}
-
-bool knox_keymap_find_widget_key(const knox_keymap_t *km,
-                                 const char *widget,
-                                 char *out, size_t cap)
-{
-    if (!km || !widget || !out || cap == 0)
-        return false;
-    for (size_t i = 0; i < km->count; i++) {
-        if (strcmp(km->entries[i].widget, widget) == 0) {
-            snprintf(out, cap, "%s", km->entries[i].key_label);
-            return true;
-        }
-    }
-    return false;
-}
-
-typedef struct {
-    const char *base;
-    size_t len;
-    unsigned prefix;
-    unsigned key_group;
-    bool shifted;
-} guidance_key_t;
-
-static guidance_key_t guidance_key(const char *label)
-{
-    static const char *const prefixes[] = { "Shift+", "Alt+", "Ctrl+", "Meta+" };
-    const char *end = strstr(label, " / ");
-    if (!end)
-        end = label + strlen(label);
-    guidance_key_t key = {.base = label};
-
-    while (key.base < end) {
-        size_t i = 0;
-        for (; i < sizeof(prefixes) / sizeof(prefixes[0]); i++) {
-            size_t len = strlen(prefixes[i]);
-            if ((size_t)(end - key.base) <= len ||
-                strncasecmp(key.base, prefixes[i], len) != 0)
-                continue;
-            key.base += len;
-            if (i == 0)
-                key.shifted = true;
-            if (i > key.prefix)
-                key.prefix = (unsigned)i;
-            break;
-        }
-        if (i == sizeof(prefixes) / sizeof(prefixes[0]))
-            break;
-    }
-
-    key.len = (size_t)(end - key.base);
-    unsigned char first = (unsigned char)*key.base;
-    if (key.len == 1 && ((first >= 'A' && first <= 'Z') ||
-                         (first >= 'a' && first <= 'z')))
-        key.key_group = 0;
-    else if (key.len == 1 && first >= '0' && first <= '9')
-        key.key_group = 1;
-    else
-        key.key_group = 2;
-    return key;
-}
-
-int knox_guidance_compare_keys(const char *left, const char *right)
-{
-    guidance_key_t a = guidance_key(left);
-    guidance_key_t b = guidance_key(right);
-    if (a.prefix != b.prefix)
-        return a.prefix < b.prefix ? -1 : 1;
-    if (a.key_group != b.key_group)
-        return a.key_group < b.key_group ? -1 : 1;
-    int order = strncasecmp(a.base, b.base, a.len < b.len ? a.len : b.len);
-    if (order != 0)
-        return order;
-    if (a.len != b.len)
-        return a.len < b.len ? -1 : 1;
-    return a.shifted - b.shifted;
 }

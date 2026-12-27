@@ -2,12 +2,12 @@
 #define KNOX_H
 
 #include <tam_render.h>
-#include <tam_render.h>
 
 #include <tam.h>
 #include <tam_key.h>
 #include <tam_pager.h>
 #include <tam_tty.h>
+#include <tam_tui.h>
 #include <tam_uni.h>
 
 #include <stdbool.h>
@@ -17,7 +17,7 @@
 #include <time.h>
 
 #ifndef KNOX_VERSION
-#define KNOX_VERSION "1.1.1"
+#define KNOX_VERSION "unknown"
 #endif
 
 /* ========================================================================= */
@@ -85,8 +85,11 @@ int  knox_repo_refresh_status(knox_repo_t *repo);
 knox_repo_t *knox_workspace_find_repo_for_path(knox_workspace_t *ws,
                                                const char *abs_path);
 
-/* Check if a branch requires confirmation before pushing ("main" or "test"). */
+/* True for main, master and test. */
 bool knox_branch_needs_push_confirm(const char *branch);
+/* The protected branch a push would reach, by the branch's own name or its
+ * upstream's, or NULL. Valid until the next status refresh. */
+const char *knox_repo_protected_branch(const knox_repo_t *repo);
 
 /* Stage or unstage a single repository-relative path. */
 int  knox_repo_stage_file(knox_repo_t *repo, const char *rel_path,
@@ -98,9 +101,16 @@ int  knox_repo_unstage_file(knox_repo_t *repo, const char *rel_path,
 int  knox_repo_commit_staged(knox_repo_t *repo, const char *message,
                              char *out_summary, size_t sumcap);
 
-/* Sync with remote: git fetch --prune, pull --ff-only if behind, push if ahead.
- * If allow_protected_push is false and branch is "main" or "test" with
- * ahead > 0, returns 1 (caller should prompt user) without pushing. */
+/* Fetch, then fast-forward. A branch that has diverged is left alone. */
+int  knox_repo_pull(knox_repo_t *repo, char *out_summary, size_t sumcap);
+
+/* git push. A protected branch returns 1 without pushing unless
+ * allow_protected_push says that the user has agreed. */
+int  knox_repo_push(knox_repo_t *repo, bool allow_protected_push,
+                    char *out_summary, size_t sumcap);
+
+/* Fetch, fast-forward if behind, push if ahead. A protected branch with
+ * commits to push returns 1 without pushing, as knox_repo_push does. */
 int  knox_repo_sync(knox_repo_t *repo, bool allow_protected_push,
                     char *out_summary, size_t sumcap);
 
@@ -420,9 +430,6 @@ knox_lex_state_t knox_syntax_highlight_line(knox_lang_t lang,
                                             const char *line, size_t len,
                                             uint8_t *out_tokens);
 
-/* SGR color escape sequence for a token kind. */
-const char *knox_syntax_token_sgr(knox_token_kind_t kind, bool linux_vt);
-
 /* ========================================================================= */
 /* 5. Dual-Mode File & Diff Viewer (src/viewer.c)                            */
 /* ========================================================================= */
@@ -494,8 +501,6 @@ typedef struct {
     int                wrap_width;
     bool               wrap_sbs;
     /* Viewport state */
-    size_t             top_line;
-    size_t             top_vrow;
     size_t             cursor_line;
     int                left_col;
     bool               wrap_lines;
@@ -523,7 +528,7 @@ bool knox_viewer_search(knox_viewer_doc_t *doc, const char *query,
                         bool forward, bool step);
 
 /* ========================================================================= */
-/* 6. Split-Pane Tree & Workbench Tabs (src/pane.c & src/workbench.c)        */
+/* 6. Split-Pane Tree & Workbench Tabs (src/pane.c)        */
 /* ========================================================================= */
 
 typedef enum {
@@ -541,24 +546,14 @@ typedef enum {
 typedef struct knox_pane {
     knox_pane_content_t content;
     size_t              repo_idx;
-    /* Graph view state */
-    size_t              graph_cursor;
-    size_t              graph_top;
+    tam_tui_list_t      list;   /* the row chosen, and the scrolling */
     bool                graph_all_branches;
     bool                graph_show_remotes;
-    /* Commit detail inspector state */
-    size_t              inspect_commit_idx;
-    size_t              inspect_file_cursor;
-    size_t              inspect_file_top;
-    /* File or diff viewer document */
-    knox_viewer_doc_t   doc;
+    char                commit[41]; /* the commit whose details show */
+    knox_viewer_doc_t   doc;    /* a file or diff */
     bool                file_stale;
-    /* Layout geometry */
-    int                 x;
-    int                 y;
-    int                 w;
-    int                 h;
-    uint64_t            id;
+    int                 cols;   /* columns for text at the last draw */
+    bool                show_line; /* go to doc.cursor_line when drawn */
 } knox_pane_t;
 
 typedef struct knox_split_node {
@@ -567,11 +562,7 @@ typedef struct knox_split_node {
     struct knox_split_node *child1;
     struct knox_split_node *child2;
     struct knox_split_node *parent;
-    float                   ratio;
-    int                     x;
-    int                     y;
-    int                     w;
-    int                     h;
+    int                     percent; /* the first child's share */
 } knox_split_node_t;
 
 typedef struct {
@@ -589,10 +580,9 @@ knox_split_node_t *knox_split_pane(knox_split_node_t *target,
 knox_pane_t       *knox_split_close(knox_split_node_t *root,
                                     knox_split_node_t *target,
                                     knox_split_node_t **new_root);
-void               knox_split_layout(knox_split_node_t *node,
-                                     int x, int y, int w, int h);
-knox_pane_t       *knox_split_next_pane(knox_split_node_t *root,
-                                        knox_pane_t *cur);
+/* The panes from left to right and top to bottom; returns how many. */
+size_t             knox_split_leaves(knox_split_node_t *node,
+                                     knox_pane_t **out, size_t cap);
 knox_split_node_t *knox_split_find_pane(knox_split_node_t *node,
                                         knox_pane_t *p);
 size_t             knox_split_count_leaves(const knox_split_node_t *node);
@@ -621,8 +611,6 @@ typedef struct {
 
 void        knox_keymap_init(knox_keymap_t *km);
 void        knox_keymap_free(knox_keymap_t *km);
-/* Compare the first displayed binding in two guidance key labels. */
-int         knox_guidance_compare_keys(const char *left, const char *right);
 bool        knox_keymap_parse_key(const char *spec, tam_key_type_t *out_type,
                                   uint32_t *out_cp, unsigned *out_mods);
 void        knox_keymap_format_key(tam_key_type_t type, uint32_t cp,
@@ -631,20 +619,19 @@ bool        knox_keymap_is_valid_widget(const char *widget);
 int         knox_keymap_load_string(knox_keymap_t *km, const char *ini_text);
 int         knox_keymap_load_file(knox_keymap_t *km, const char *path);
 int         knox_keymap_load_default(knox_keymap_t *km);
-const char *knox_keymap_lookup(const knox_keymap_t *km,
-                               const tam_key_event_t *ev);
-bool        knox_keymap_find_widget_key(const knox_keymap_t *km,
-                                        const char *widget,
-                                        char *out, size_t cap);
 
 /* Top-level Workbench options & entry point */
 typedef struct {
     bool ascii;
     bool color;
     bool linux_vt;
+    bool force_color; /* --color, whatever NO_COLOR says */
+    bool ascii_text;  /* no Unicode at all; `ascii` is for lines and graphs */
 } knox_options_t;
 
 int knox_run_workbench(const char *workspace_dir, knox_options_t opts);
+/* The keys in effect, one a line, for --binds. */
+int knox_print_binds(void);
 int knox_print_status_table(const char *workspace_dir, knox_options_t opts);
 int knox_print_repo_graph(const char *repo_dir, size_t max_commits,
                           knox_options_t opts);

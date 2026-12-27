@@ -323,8 +323,6 @@ int knox_viewer_toggle_side_by_side(knox_viewer_doc_t *doc)
     } else {
         doc->side_by_side = false;
     }
-    doc->top_line = 0;
-    doc->top_vrow = 0;
     doc->cursor_line = 0;
     doc->left_col = 0;
     doc->wrap_width = 0;
@@ -635,7 +633,6 @@ int knox_viewer_toggle_wrap(knox_viewer_doc_t *doc)
         return -1;
     doc->wrap_lines = !doc->wrap_lines;
     doc->left_col = 0;
-    doc->top_vrow = 0;
     doc->wrap_width = 0;
     return 0;
 }
@@ -777,8 +774,6 @@ int knox_viewer_toggle_render(knox_viewer_doc_t *doc, int width, bool ascii)
     } else {
         doc->render_mode = false;
     }
-    doc->top_line = 0;
-    doc->top_vrow = 0;
     doc->cursor_line = 0;
     doc->left_col = 0;
     doc->wrap_width = 0;
