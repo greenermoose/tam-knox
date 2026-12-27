@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 /* One event, then the screen it leaves, before any more input: clicks and
  * questions are read against what is shown. */

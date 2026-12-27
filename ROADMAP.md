@@ -64,6 +64,7 @@ viewer, written in C17 on top of `libtam`.
 
 | Version | Milestone | Status |
 | --- | --- | --- |
+| **1.2.6** | Builds on musl (`unistd.h` in `run.c`) | Built 2026-12-27, not accepted |
 | **1.2.5** | Plain `1` to `0` pick a tab, as `Alt+1` to `Alt+0` do; the three views wait for new keys | Built 2026-12-27, not accepted |
 | **1.2.4** | `u` updates, as `Ctrl+U` does | Built 2026-12-27, not accepted |
 | **1.2.3** | Protected branches ask Yes or No, with Yes marked, in place of the typed name | Built 2026-12-27, not accepted |

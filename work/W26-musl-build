@@ -1,0 +1,17 @@
+W26 - Build on musl (1.2.6)
+
+Date: 2026-12-27
+Branch: dev
+Version: 1.2.6
+AI harness: Claude Code
+AI model: claude-sonnet-5-6
+
+GUIDANCE
+
+  "yes, fix tam-knox and record it for 0.9.1"
+
+DONE
+
+  - src/run.c includes unistd.h for STDIN_FILENO and STDOUT_FILENO. glibc
+    supplied it through another header; musl does not, so the Tamlinux
+    0.9.0 Test failed to build on Void.
