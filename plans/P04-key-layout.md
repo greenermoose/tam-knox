@@ -55,19 +55,10 @@ asking, and the three protected branches ask Yes or No with Yes marked.
 again, because the tab shows that number; `Alt+1` to `Alt+0` still do, as
 the shared standard says (1.2.5).
 
-## New keys for the three views (proposed, not decided)
-
-`1`, `2` and `3` no longer open them. Until Fred chooses, `Ctrl+E` does.
-
-| View | Proposed | Or plain letters |
-| --- | --- | --- |
-| Repositories and changes | `Alt+R` | `m` (modified) |
-| Explorer | `Alt+X` | `x` |
-| Commit graph | `Alt+G` | `h` (history) |
-
-The proposal keeps the rule that plain letters act on the highlighted item
-and `Alt` moves around the window. `Alt+E` is avoided because the standard
-gives it to the editor.
+`R`, `E` and `C` open repositories and changes, the explorer and the commit
+graph: a capital opens the view with that name (Fred, 1.2.7). `G` is not
+used, because `g` is the guide. `F` and `N` stay the larger and the reverse
+form of `f` and `n`.
 
 ## Migration (D97)
 

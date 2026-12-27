@@ -2,8 +2,9 @@
 
 `tam-knox` follows the
 [Tamlinux keybinding standard](https://github.com/greenermoose/tam-idol/blob/dev/keys/keybindings.md).
-Plain letters act on the highlighted item, the number on a tab picks it,
-and `Alt` handles tabs, splits and the sidebar.
+Small letters act on the highlighted item, and the capitals `R`, `E` and
+`C` open a view by its name. The number on a tab picks it, and `Alt`
+handles tabs, splits and the sidebar.
 
 One table in `src/binds.c` makes the keys, the hints, the menus, the help
 and `tam-knox --binds`, which prints the keys in effect.
@@ -47,6 +48,7 @@ They open in the main pane. `Escape` closes them.
 
 | Key | Action |
 | --- | --- |
+| `R`, `E`, `C` | repositories and changes, explorer, commit graph |
 | `1` to `9`, `0`; `Alt+1` to `Alt+9`, `Alt+0` | tabs 1 to 10 |
 | `Alt+P`, `Alt+N` | previous, next tab |
 | `Ctrl+N`, `Ctrl+D` | new tab; close the split or tab |
@@ -57,10 +59,6 @@ They open in the main pane. `Escape` closes them.
 | `Right`, `Left` | open, close a folder; in a file, scroll a long line; `Left` then goes back to the explorer |
 | `Backspace` | from the explorer, back to its repository |
 | `Escape` | close a box, prompt or list; clear a find or the marks. Never quits |
-
-Repositories and changes, the explorer and the commit graph have no key of
-their own yet. `Ctrl+E` runs them by name, and the right-click menu of a
-repository has the commit graph.
 
 ## Files, diffs and the graph
 

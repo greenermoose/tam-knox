@@ -127,17 +127,10 @@ static void keys(const char *in)
 #define RIGHT_CLICK 2
 #define WHEEL_UP 64
 #define WHEEL_DOWN 65
-#define REPOS "Repositories and changes"
-#define EXPLORER "Explorer"
-#define GRAPH "Commit graph"
-
-/* The three views have no key of their own; Ctrl+E runs them by name. */
-static void go(const char *view)
-{
-    keys(CTL('e'));
-    keys(view);
-    keys(ENTER);
-}
+/* A capital opens the view with that name. */
+#define REPOS "R"
+#define EXPLORER "E"
+#define GRAPH "C"
 
 static void mouse(int button, int row, int col)
 {
@@ -303,7 +296,7 @@ static void test_start_and_leave(void)
 
     /* Dropped keys do nothing. */
     static const char *const DROPPED[] = {
-        "G", "Q", "S", "C", "Z", "B", "W", "R", "D", ESC "a", ESC "s", ESC "c",
+        "G", "Q", "S", "Z", "B", "W", "D", ESC "a", ESC "s", ESC "c",
         ESC "k", ESC "z", ESC "d", ESC "e", ESC "w", ESC "r", ESC "f", "\x13", "\x1c"
     };
     for (size_t i = 0; i < sizeof(DROPPED) / sizeof(DROPPED[0]); i++) {
@@ -335,15 +328,33 @@ static void test_panes_and_tabs(void)
     check(at("Git Graph"));
     keys(ESC "i");
     check(at("CHANGES"));
-    go(EXPLORER);
+    keys(EXPLORER);
     check(at("EXPLORER") && !shown("REPOSITORIES"));
-    go(GRAPH);
+    keys(GRAPH);
     check(at("Git Graph"));
-    go(REPOS);
+    keys(REPOS);
     check(at("REPOSITORIES"));
 
+    /* From every view to every other, and the small letters keep their own. */
+    static const char *const VIEWS[][2] = {
+        { REPOS, "REPOSITORIES" }, { EXPLORER, "EXPLORER" }, { GRAPH, "Git Graph" }
+    };
+    for (int from = 0; from < 3; from++)
+        for (int to = 0; to < 3; to++) {
+            keys(VIEWS[from][0]);
+            keys(VIEWS[to][0]);
+            check(at(VIEWS[to][1]));
+        }
+    keys("r");
+    check(at("Git Graph"));
+    /* In a prompt a capital is text. */
+    keys("/REC");
+    check(strcmp(tam_tui_prompt_text(tui), "REC") == 0);
+    keys(ESC ESC);
+    keys(REPOS);
+
     /* Tab goes through every split too. */
-    go(GRAPH);
+    keys(GRAPH);
     keys(ESC "v");
     check(app.focus == FOCUS_MAIN && shown("Split side by side"));
     knox_pane_t *right = app_pane(&app);
@@ -377,7 +388,7 @@ static void test_panes_and_tabs(void)
 
     /* The number on a tab is its key, from the sidebar too. */
     for (int i = 0; i < 10; i++) {
-        go(REPOS);
+        keys(REPOS);
         check(at("REPOSITORIES"));
         keys((char[]){ (char)('0' + (i + 1) % 10), '\0' });
         check(app.active_tab == (size_t)i && app.focus == FOCUS_MAIN);
@@ -386,13 +397,13 @@ static void test_panes_and_tabs(void)
     keys("1/2");
     check(app.active_tab == 0 && tam_tui_modal(tui) == TAM_TUI_MODAL_PROMPT);
     keys(ESC);
-    go(REPOS);
+    keys(REPOS);
     click("3:Graph", LEFT_CLICK);
     check(app.active_tab == 2 && app.focus == FOCUS_MAIN);
     keys(CTL('d'));
     check(app.tab_count == 9 && shown("Closed tab"));
 
-    go(REPOS);
+    keys(REPOS);
     keys(ESC "b");
     check(!shown("REPOSITORIES") && app.focus == FOCUS_MAIN);
     keys(ESC "b");
@@ -544,7 +555,7 @@ static void test_explorer_and_files(void)
     check(strstr(app.clipboard, "/alpha/README.md") != NULL);
 
     /* Backspace goes back to the file's repository. */
-    go(EXPLORER);
+    keys(EXPLORER);
     keys("\x7f");
     check(at("REPOSITORIES") && shown("CHANGES: alpha"));
     close_app();
@@ -556,7 +567,7 @@ static void test_graph(void)
     git(alpha, "commit", "-q", "--allow-empty", "-m", "On the side");
     git(alpha, "checkout", "-q", "dev");
     open_app(NULL);
-    go(GRAPH);
+    keys(GRAPH);
     check(shown("all branches") && shown("On the side"));
     keys("a");
     check(shown("this branch") && !shown("On the side"));
@@ -571,7 +582,7 @@ static void test_graph(void)
     /* The details stay on their commit when the graph changes. */
     char commit[41];
     snprintf(commit, sizeof(commit), "%s", app_pane(&app)->commit);
-    go(GRAPH);
+    keys(GRAPH);
     keys("a");
     check(shown("[A] a.txt") && strcmp(app.details_hash, commit) == 0);
     keys("a\t");
@@ -579,13 +590,13 @@ static void test_graph(void)
     keys("t");
     check(shown("alpha > a.txt (at ") && shown("1 a"));
     keys(CTL('d'));
-    go(GRAPH);
+    keys(GRAPH);
     keys("\t" ENTER);
     check(shown("alpha > commit ") && shown("+a"));
     keys(CTL('d'));
 
-    go(GRAPH);
-    go(REPOS);
+    keys(GRAPH);
+    keys(REPOS);
     keys("j");
     check(shown("Git Graph | beta") && shown("CHANGES: beta (0)") && shown("working tree clean"));
     keys("t");
@@ -804,7 +815,7 @@ static void test_mouse(void)
     check(app.active_repo == 1 && shown("CHANGES: beta"));
     mouse(LEFT_CLICK, row, 4); /* the current row again opens it */
     check(at("EXPLORER"));
-    go(REPOS);
+    keys(REPOS);
     keys("k");
 
     click("[ ] M b.txt", LEFT_CLICK);
@@ -823,13 +834,13 @@ static void test_mouse(void)
     check(shown("Refreshed 2 repositories"));
 
     /* The right button: the row's own menu, whatever had the keys. */
-    go(REPOS);
+    keys(REPOS);
     click("[ ] M a.txt", RIGHT_CLICK);
     check(at("CHANGES") && tam_tui_modal(tui) == TAM_TUI_MODAL_MENU);
     check(shown(" a.txt ") && shown("Show the diff"));
     click("Show the diff", LEFT_CLICK);
     check(at("alpha > a.txt") && shown("+changed"));
-    go(GRAPH);
+    keys(GRAPH);
     click("First commit", RIGHT_CLICK);
     check(shown("Show the commit"));
     click("Show the commit", LEFT_CLICK);
@@ -837,14 +848,14 @@ static void test_mouse(void)
     click_hint("t Whole file");
     check(shown("(at "));
     keys(CTL('d'));
-    go(GRAPH);
+    keys(GRAPH);
     keys("\t");
     check(at("Commit Details"));
     click("First commit", LEFT_CLICK);
     check(at("Git Graph"));
 
     /* The wheel scrolls the list under it. */
-    go(EXPLORER);
+    keys(EXPLORER);
     app_open_file(&app, strcat(strcpy((char[128]){0}, alpha), "/list.txt"));
     check(knox_ui_draw(&app) == 0);
     mouse(WHEEL_DOWN, 10, COLS - 10);
@@ -854,7 +865,7 @@ static void test_mouse(void)
     click("line 9 of", LEFT_CLICK);
     check(shown("Line 9/60"));
 
-    go(REPOS);
+    keys(REPOS);
     click_hint("y Sync");
     check(tam_tui_modal(tui) == TAM_TUI_MODAL_NONE);
     keys("o");
@@ -924,7 +935,7 @@ static void test_many_repos(void)
 static void test_sizes(void)
 {
     open_app(NULL);
-    go(GRAPH);
+    keys(GRAPH);
     keys(ENTER ESC "v");
     for (int rows = 1; rows <= 40; rows += 3)
         for (int cols = 1; cols <= 130; cols += 7) {
@@ -933,7 +944,7 @@ static void test_sizes(void)
         }
     check(tam_tui_resize(tui, 20, 60) == 0 && knox_ui_draw(&app) == 0);
     check(at("Commit Details") && !shown("REPOSITORIES"));
-    go(REPOS);
+    keys(REPOS);
     check(at("REPOSITORIES") && !shown("Commit Details"));
     close_app();
 }
@@ -958,13 +969,13 @@ static void test_keymap(void)
     open_app("[keymap]\nF5 = explore-repo\nF6 = focus-other-pane\nF7 = stage-or-page-down\n");
     keys(ESC "[15~");
     check(app.focus == FOCUS_EXPLORER);
-    go(REPOS);
+    keys(REPOS);
     size_t staged = app_repo(&app)->staged_count;
     keys("\t" ESC "[18~");
     check(app_repo(&app)->staged_count != staged);
     keys(ESC "[18~");
     check(app_repo(&app)->staged_count == staged);
-    go(GRAPH);
+    keys(GRAPH);
     keys(ESC "v");
     const knox_pane_t *right = app_pane(&app);
     keys(ESC "[17~");

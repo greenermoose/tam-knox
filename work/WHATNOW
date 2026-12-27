@@ -3,15 +3,17 @@ WHATNOW
 What tam-knox is doing now and what comes next. Read this first;
 revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-27, after building 1.2.0 (W20)
+Updated: 2026-12-27, after building 1.2.7 (W27)
 
 STATE
 
+  1.2.7 on dev (W27): R, E and C open the three views. When Fred has tried
+  it, record it with "fred-stage include 0.9.1 tam-knox". It needs the
+  musl fix of 1.2.6, which it contains.
+
   1.2.6 on dev (W26): builds on musl again.
 
-  1.2.5 on dev (W25): plain 1 to 0 pick a tab. Repositories and changes,
-  the explorer and the graph have no key until Fred chooses; the proposal
-  is in plans/P04-key-layout.md. Not installed.
+  1.2.5 on dev (W25): plain 1 to 0 pick a tab.
 
   1.2.4 on dev (W24): u updates, as Ctrl+U does.
 
