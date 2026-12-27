@@ -292,7 +292,7 @@ static void test_start_and_leave(void)
 
     /* Dropped keys do nothing. */
     static const char *const DROPPED[] = {
-        "G", "Q", "S", "C", "Z", "B", "W", "R", "D", "u", ESC "a", ESC "s", ESC "c",
+        "G", "Q", "S", "C", "Z", "B", "W", "R", "D", ESC "a", ESC "s", ESC "c",
         ESC "k", ESC "z", ESC "d", ESC "e", ESC "w", ESC "r", ESC "f", "\x13", "\x1c"
     };
     for (size_t i = 0; i < sizeof(DROPPED) / sizeof(DROPPED[0]); i++) {
@@ -645,6 +645,14 @@ static void test_push_pull_sync(void)
     check(tam_tui_modal(tui) == TAM_TUI_MODAL_NONE &&
           !remote_has("alpha", "dev", "Ours"));
     git(alpha, "reset", "-q", "--hard", "origin/dev");
+
+    /* u updates, as Ctrl+U does. */
+    put_file(alpha, "new.txt", "new\n");
+    check(!shown("new.txt"));
+    keys("u");
+    check(shown("Refreshed 2 repositories") && shown("new.txt"));
+    git(alpha, "clean", "-q", "-f");
+    keys("u");
 
     /* main asks Yes or No, with Yes marked. */
     git(beta, "commit", "-q", "--allow-empty", "-m", "For main");

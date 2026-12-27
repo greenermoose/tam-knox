@@ -1,0 +1,16 @@
+W24 - u updates (1.2.4)
+
+Date: 2026-12-27
+Branch: dev
+Version: 1.2.4
+AI harness: Claude Code 2.1.358
+AI model: claude-sonnet-5-6
+
+GUIDANCE
+
+  "yes, make u update in tam-knox too"
+
+DONE
+
+  - u refreshes everything, beside Ctrl+U.
+  - make test passes. Installed in ~/.local.

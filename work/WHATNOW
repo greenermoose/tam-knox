@@ -7,6 +7,8 @@ Updated: 2026-12-27, after building 1.2.0 (W20)
 
 STATE
 
+  1.2.4 on dev (W24): u updates, as Ctrl+U does.
+
   1.2.3 on dev (W23): main, master and test ask Yes or No, Yes marked.
 
   1.2.2 on dev (W22): one footer layout, keys at the left and name and

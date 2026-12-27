@@ -80,7 +80,7 @@ They open in the main pane. `Escape` closes them.
 | `Ctrl+F`, `/` | find; the explorer and the branches narrow as you type |
 | `n`, `N` | next and previous match |
 | `Ctrl+C` | copy the path, commit or branch |
-| `Ctrl+U` | refresh the repositories, the graph, the explorer and open files |
+| `u`, `Ctrl+U` | refresh the repositories, the graph, the explorer and open files |
 | `Ctrl+L` | redraw the screen |
 | `Ctrl+P` | pause; `fg` comes back |
 | `Ctrl+E` | commands |

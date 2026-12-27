@@ -51,6 +51,7 @@ keys apply: `j` `k`, `b` `Space` to page, `v` to mark, `/` `n` `N`, `q`.
 
 Changed by Fred on 2026-12-27 (1.2.3): `y` syncs other branches without
 asking, and the three protected branches ask Yes or No with Yes marked.
+`u` updates again, beside `Ctrl+U` (1.2.4).
 
 ## Migration (D97)
 

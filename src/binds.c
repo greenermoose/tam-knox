@@ -63,7 +63,7 @@ static const tam_tui_action_t EVERYWHERE[] = {
     { "new",                 "New tab",                           { "Ctrl+N" }, 0 },
     { "close",               "Close the split or tab",            { "Ctrl+D" }, 0 },
     { "copy",                "Copy the path or commit",           { "Ctrl+C" }, 0 },
-    { "update",              "Refresh everything",                { "Ctrl+U" }, 0 },
+    { "update",              "Refresh everything",                { "u", "Ctrl+U" }, 0 },
     { "clear-screen",        "Redraw the screen",                 { "Ctrl+L" }, 0 },
     { "cancel-mode",         "Close, cancel or clear",            { "Escape" }, 0 },
     { "pause",               "Pause tam-knox",                    { "Ctrl+P" }, 0 },
