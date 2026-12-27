@@ -3,7 +3,7 @@ WHATNOW
 What tam-knox is doing now and what comes next. Read this first;
 revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-21, with W19
+Updated: 2026-12-27, after Fred decided the guide key
 
 STATE
 
@@ -86,7 +86,10 @@ STATE
 
 NEXT
 
-  1. Follow up on the sidebar trial or other enhancements Fred selects.
+  1. Port to the shared terminal interface (libtam-tui 0.47.0) with the
+     keys in plans/P04-key-layout.md, as one minor version. tam-file
+     0.3.7 is the pattern. Plain g stays the guide.
+  2. Follow up on the sidebar trial or other enhancements Fred selects.
 
 WAITING FOR FRED
 

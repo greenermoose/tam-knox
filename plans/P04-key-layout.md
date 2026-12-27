@@ -1,6 +1,7 @@
 # P04: A new key layout
 
-- **Status:** Decided by Fred on 2026-12-26. Not built.
+- **Status:** Decided by Fred on 2026-12-26, and `g` on 2026-12-27. Not
+  built.
 - **Version:** next minor. Planned with the port to the shared terminal
   interface (Tamlinux 0.9 slice NB47).
 - **Goal:** One key for each action. Plain letters act on the highlighted
@@ -10,6 +11,8 @@
 
 | Keys | Action | Before |
 | --- | --- | --- |
+| `g` | the guide; `Ctrl+G` while typing | also `G` |
+| `q` | quit; `Ctrl+Q` while typing | also `Q` |
 | `s` | stage or unstage the file | `Space` |
 | `c` | commit | `Alt+C`, `Ctrl+S` |
 | `f`, `F` | fetch this repository, fetch all | also `Alt+A` |
@@ -32,7 +35,7 @@
 `Ctrl` keys keep the standard meanings, except that `Ctrl+S` no longer
 commits and `Ctrl+\` no longer cancels (`Escape` does). The shared list
 keys apply: `j` `k`, `b` `Space` to page, `v` to mark, `/` `n` `N`, `q`.
-`g`, `G`, `u` and `Q` are dropped; use `Ctrl+G`, `Ctrl+U` and `q`.
+`G`, `u` and `Q` are dropped; use `g`, `Ctrl+U` and `q`.
 
 ## Migration (D97)
 
