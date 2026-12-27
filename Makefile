@@ -64,7 +64,10 @@ $(OBJECTS): | libtam-check
 $(BUILD)/tam-knox: $(OBJECTS) $(LIBTAM)
 	$(CC) $(LDFLAGS) -o $@ $(OBJECTS) $(LIBTAM)
 
-$(BUILD)/%.o: src/%.c VERSION
+# These two print the version.
+$(BUILD)/main.o $(BUILD)/draw.o: VERSION
+
+$(BUILD)/%.o: src/%.c Makefile
 	@mkdir -p $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c -o $@ $<
 
@@ -83,7 +86,7 @@ $(BUILD)/test-p3: tests/test-p3.c tests/scratch.h $(CORE_OBJECTS) $(LIBTAM)
 $(BUILD)/test-ui: tests/test-ui.c tests/scratch.h $(CORE_OBJECTS) $(LIBTAM)
 	$(CC) $(CPPFLAGS) -Isrc $(CFLAGS) $(LDFLAGS) -o $@ $(filter-out %.h,$^)
 
-$(BUILD)/test-pty: tests/test-pty.c tests/pty-settle.h tests/scratch.h VERSION | libtam-check
+$(BUILD)/test-pty: tests/test-pty.c tests/pty-settle.h tests/scratch.h $(LIBTAM) | libtam-check
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< $(LIBTAM)
 
 test:

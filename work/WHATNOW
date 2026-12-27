@@ -3,9 +3,12 @@ WHATNOW
 What tam-knox is doing now and what comes next. Read this first;
 revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-27, after recording 1.2.7 for Tamlinux 0.9.1
+Updated: 2026-12-27, with W28
 
 STATE
+
+  1.2.8 on dev (W28): shorter rebuilds. The program is unchanged. Tamlinux
+  0.9.1 still records 1.2.7.
 
   1.2.7 on dev (W27): R, E and C open the three views. Recorded for
   Tamlinux 0.9.1 at Fred's word, with the musl fix of 1.2.6. Fred has it
