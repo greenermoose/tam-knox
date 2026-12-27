@@ -9,7 +9,7 @@
 
 /* Work everywhere, except where a view below has its own use for a key. */
 static const tam_tui_action_t EVERYWHERE[] = {
-    { "guidance",            "Help",                              { "g", "Ctrl+G" }, HINT },
+    { "guidance",            "Guide",                             { "g", "Ctrl+G" }, HINT },
     { "quit",                "Quit",                              { "q", "Ctrl+Q" }, HINT },
     { "execute",             "Commands",                          { "Ctrl+E" }, HINT },
     { "stage",               "Stage or unstage",                  { "s" }, 0 },

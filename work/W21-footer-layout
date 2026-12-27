@@ -1,0 +1,23 @@
+W21 - Keys left, name and version right (1.2.1)
+
+Date: 2026-12-27
+Branch: dev
+Version: 1.2.1
+AI harness: Claude Code 2.1.358
+AI model: claude-sonnet-5-6
+
+GUIDANCE
+
+  "Change the keybinding and version line of tam-knox so the keys are
+  align left and the version is aligned right, e.g.
+  y Sync  g Guide  q Quit          tam-knox vX.Y.Z"
+
+DONE
+
+  - The bottom row starts with the keys and ends with "tam-knox vX.Y.Z"
+    (libtam 0.49.0). "g Help" now reads "g Guide".
+  - "repo (branch)" left that row, as in the example. Messages and errors
+    show after the keys. Ctrl+E Commands stays.
+  - The suite's rule (tam-idol/keys/keybindings.md) still says hints on
+    the right and "g Help"; only tam-knox differs.
+  - make test passes. Installed in ~/.local. Fred has not tried it.

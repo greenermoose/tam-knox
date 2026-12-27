@@ -746,6 +746,13 @@ static void test_mouse(void)
     put_file(alpha, "a.txt", "changed\n");
     put_file(alpha, "b.txt", "changed\n");
     open_app(NULL);
+    /* The keys start the bottom row; the name and version end it. */
+    char bottom[1024];
+    row_text(ROWS - 1, bottom, sizeof(bottom));
+    const char *end = "tam-knox v" KNOX_VERSION " ";
+    check(strncmp(bottom, " y Sync", 7) == 0);
+    check(strlen(bottom) > strlen(end) &&
+          strcmp(bottom + strlen(bottom) - strlen(end), end) == 0);
     /* The pointer alone changes nothing. */
     int row = row_of("  beta");
     char seq[32];
@@ -765,7 +772,7 @@ static void test_mouse(void)
     click_hint("c Commit");
     check(tam_tui_modal(tui) == TAM_TUI_MODAL_PROMPT);
     keys(ESC);
-    click_hint("g Help");
+    click_hint("g Guide");
     check(tam_tui_modal(tui) == TAM_TUI_MODAL_HELP);
     keys(ESC);
     click_hint("Ctrl+E Commands");

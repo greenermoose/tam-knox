@@ -628,16 +628,13 @@ int knox_ui_draw(knox_app_t *app)
             draw_split(app, tab->root, rest);
     }
 
-    char where[256] = "";
-    const knox_repo_t *repo = app_repo(app);
-    if (repo)
-        snprintf(where, sizeof(where), "%s (%s)", repo->name,
-                 repo->branch ? repo->branch : "?");
     const tam_tui_status_t status = {
-        .left = app->message[0] ? app->message : where,
+        .left = app->message,
         .left_role = app->message[0] && app->error ? TAM_TUI_ROLE_ERROR : 0,
         .hints = tam_tui_hints(t),
         .version = KNOX_VERSION,
+        .name = "tam-knox",
+        .hints_left = true,
     };
     tam_tui_status(t, &status);
     return tam_tui_frame_end(t);
