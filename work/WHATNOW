@@ -3,13 +3,13 @@ WHATNOW
 What tam-knox is doing now and what comes next. Read this first;
 revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-27, after building 1.2.7 (W27)
+Updated: 2026-12-27, after recording 1.2.7 for Tamlinux 0.9.1
 
 STATE
 
-  1.2.7 on dev (W27): R, E and C open the three views. When Fred has tried
-  it, record it with "fred-stage include 0.9.1 tam-knox". It needs the
-  musl fix of 1.2.6, which it contains.
+  1.2.7 on dev (W27): R, E and C open the three views. Recorded for
+  Tamlinux 0.9.1 at Fred's word, with the musl fix of 1.2.6. Fred has it
+  in ~/.local/bin; remove that copy before the packaged Test of 0.9.1.
 
   1.2.6 on dev (W26): builds on musl again.
 
@@ -20,17 +20,16 @@ STATE
   1.2.3 on dev (W23): main, master and test ask Yes or No, Yes marked.
 
   1.2.2 on dev (W22): one footer layout, keys at the left and name and
-  version at the right. Not yet tried by Fred.
+  version at the right.
 
   1.2.1 on dev (W21): keys at the left of the bottom row, name and
-  version at the right (libtam 0.49.0). Installed in ~/.local, not yet
-  tried by Fred. A delivery needs the libtam pin at 0.49.0.
+  version at the right (libtam 0.49.0).
 
   1.2.0 on dev has the keys of plans/P04-key-layout.md and draws with
   libtam-tui (libtam 0.47.0). It is built and tested, not accepted. W20
   has the old-to-new key list for the release note.
 
-  1.1.14 is the packaged version. 1.1.6 to 1.1.10 (word wrap in diffs,
+  1.2.4 is the packaged version, in Tamlinux 0.9.0. 1.1.6 to 1.1.10 (word wrap in diffs,
   wrapped table cells, the sidebar split) still wait for a word from
   Fred; 1.2.0 includes them.
 
@@ -39,17 +38,17 @@ STATE
 
 NEXT
 
-  1. Whatever Fred's trial of 1.2.0 shows.
+  1. Whatever Fred's use of 1.2.7 shows.
   2. Other enhancements Fred selects.
 
 WAITING FOR FRED
 
-  Try 1.2.0 in tam-last, tam-balm and the console. When it is accepted,
-  say so in P04 and ROADMAP.md.
+  Try 1.2.7 in tam-last, tam-balm and the console. When he accepts the
+  1.2 key layout, say so in P04 and ROADMAP.md.
 
 WATCH OUT
 
-  - A delivery with 1.2.0 needs its libtam pin at 0.47.0 or later, with
+  - A delivery with 1.2.7 needs its libtam pin at 0.50.0 or later, with
     libtam-tui installed.
   - Never invoke git commit -a or git add -A: tam-knox commits only the
     explicitly staged file paths in the active repository.
