@@ -1,0 +1,22 @@
+W25 - Plain numbers pick tabs (1.2.5)
+
+Date: 2026-12-27
+Branch: dev
+Version: 1.2.5
+AI harness: Claude Code 2.1.358
+AI model: claude-opus-5-6
+
+GUIDANCE
+
+  "In tam-knox, pressing 1 is not showing the Git Graph tab. Why not?"
+
+  "Make plain numbers pick tabs again, and propose new keys for the three
+  views."
+
+DONE
+
+  - 1 to 0 pick the tab that shows that number. Alt+1 to Alt+0 still do,
+    as the shared standard says.
+  - Repositories and changes, the explorer and the graph have no key for
+    now. Ctrl+E runs them by name. A keymap.ini that names them still works.
+  - The proposed keys are in plans/P04-key-layout.md, for Fred to choose.

@@ -7,6 +7,10 @@ Updated: 2026-12-27, after building 1.2.0 (W20)
 
 STATE
 
+  1.2.5 on dev (W25): plain 1 to 0 pick a tab. Repositories and changes,
+  the explorer and the graph have no key until Fred chooses; the proposal
+  is in plans/P04-key-layout.md. Not installed.
+
   1.2.4 on dev (W24): u updates, as Ctrl+U does.
 
   1.2.3 on dev (W23): main, master and test ask Yes or No, Yes marked.

@@ -189,9 +189,9 @@ int main(int argc, char **argv)
     expect("unstage");
     press("\033");
     expect("Git Graph | demo");
-    press("2\f"); /* Ctrl+L writes the whole screen, not only what changed */
+    press("\005Explorer\r\f"); /* Ctrl+L writes the whole screen, not only what changed */
     expect("EXPLORER (");
-    press("1\f");
+    press("\005Repositories and changes\r\f");
     expect("REPOSITORIES (1)");
 
     /* A click, as a terminal sends it. */

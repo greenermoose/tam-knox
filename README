@@ -41,8 +41,8 @@ KEYS
   f, F                 Fetch this repository, fetch all
   l, p, y              Pull, push, sync; push asks first; sync asks on main, master, test
   o, z                 Branches, stashes
-  1, 2, 3              Changes, explorer, commit graph
-  Alt+1 to Alt+0       Pick a tab; Alt+P and Alt+N step through them
+  1 to 0               Pick a tab, as Alt+1 to Alt+0 do; Alt+P and Alt+N step
+                       through them
   Alt+V, Alt+H, Alt+B  Split side by side or stacked; sidebar on or off
   Tab, Shift+Tab       Next, previous pane
   Enter                Open
