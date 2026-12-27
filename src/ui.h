@@ -57,8 +57,7 @@ typedef enum {
     ASK_NEW_BRANCH,
     ASK_NEW_STASH,
     ASK_DROP_STASH,
-    ASK_PUSH,       /* yes or no */
-    ASK_PUSH_NAME   /* type the protected branch's name */
+    ASK_PUSH        /* yes or no */
 } knox_ask_t;
 
 typedef struct {
@@ -101,8 +100,9 @@ typedef struct {
     knox_ask_t           ask;
     size_t               ask_repo;
     bool                 ask_sync;       /* the push is part of a sync */
+    bool                 ask_protected;  /* the question allows such a push */
     char                 ask_branch[256]; /* checked out when asked */
-    char                 ask_name[256];  /* to be typed, or the stash */
+    char                 ask_name[256];  /* the stash */
 
     char                 find_text[128];
     char                 find_before[128]; /* the narrowing before this find */

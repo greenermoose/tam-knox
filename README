@@ -52,7 +52,7 @@ KEYS
   /, n, N              Find, next, previous
   Ctrl+E, g, q         Commands, help, quit
 
-  To push main, master or test you type the branch name.
+  On main, master and test the question has Yes marked.
 
   The mouse works too: click a row to choose it and again to open it,
   click tabs and hints, right click for a menu, and use the wheel.

@@ -142,11 +142,10 @@ static void act_pull(knox_app_t *app)
     app_git_changed(app);
 }
 
-static void push_now(knox_app_t *app, bool typed);
+static void push_now(knox_app_t *app, bool allowed);
 
-/* A push asks first. A sync asks only on a protected branch. The key that
- * starts a sync also answers Yes, so a push to such a branch wants its name
- * typed instead. */
+/* A push asks first, with No marked. A sync asks only on a protected branch.
+ * Every question about a protected branch has Yes marked. */
 static void ask_push(knox_app_t *app, bool sync)
 {
     knox_repo_t *repo = need_repo(app);
@@ -163,18 +162,11 @@ static void ask_push(knox_app_t *app, bool sync)
     snprintf(app->ask_branch, sizeof(app->ask_branch), "%s", branch);
 
     const char *protected_branch = knox_repo_protected_branch(repo);
-    char text[512];
-    if (protected_branch && (!sync || repo->ahead > 0)) {
-        snprintf(app->ask_name, sizeof(app->ask_name), "%s", protected_branch);
-        snprintf(text, sizeof(text), "Type %.60s to push %d commit(s) of %.60s",
-                 protected_branch, repo->ahead, repo->name);
-        app_ask(app, ASK_PUSH_NAME, text, NULL, sync ? "Sync" : "Push");
-        return;
-    }
     if (sync && !protected_branch) {
         push_now(app, false);
         return;
     }
+    char text[512];
     const char *to = repo->upstream ? repo->upstream : "its remote";
     if (sync)
         snprintf(text, sizeof(text), "Sync %.60s: pull, then push %d commit(s) to %.60s?",
@@ -182,7 +174,8 @@ static void ask_push(knox_app_t *app, bool sync)
     else
         snprintf(text, sizeof(text), "Push %d commit(s) of %.60s to %.60s?",
                  repo->ahead, repo->name, to);
-    if (tam_tui_confirm(app->tui, text, false) == 0)
+    app->ask_protected = protected_branch != NULL;
+    if (tam_tui_confirm(app->tui, text, app->ask_protected) == 0)
         app->ask = ASK_PUSH;
 }
 
@@ -196,8 +189,8 @@ static void act_sync(knox_app_t *app)
     ask_push(app, true);
 }
 
-/* `typed`: the user typed the protected branch's name. */
-static void push_now(knox_app_t *app, bool typed)
+/* `allowed`: the user said yes to pushing a protected branch. */
+static void push_now(knox_app_t *app, bool allowed)
 {
     if (app->ask_repo >= app->ws.count)
         return;
@@ -212,8 +205,8 @@ static void push_now(knox_app_t *app, bool typed)
     progress(app, app->ask_sync ? "Syncing" : "Pushing", repo);
     char summary[256] = "";
     int rc = app->ask_sync
-             ? knox_repo_sync(repo, typed, summary, sizeof(summary))
-             : knox_repo_push(repo, typed, summary, sizeof(summary));
+             ? knox_repo_sync(repo, allowed, summary, sizeof(summary))
+             : knox_repo_push(repo, allowed, summary, sizeof(summary));
     app_report(app, rc, summary);
     app_git_changed(app);
     if (rc == 1)
@@ -367,12 +360,6 @@ void git_submit(knox_app_t *app, knox_ask_t ask, const char *text)
                                   sizeof(summary));
         app_open_picker(app, PICKER_STASHES);
         break;
-    case ASK_PUSH_NAME:
-        if (strcmp(text, app->ask_name) == 0)
-            push_now(app, true);
-        else
-            app_fail(app, "That is not %s; nothing was pushed", app->ask_name);
-        return;
     default:
         return;
     }
@@ -382,9 +369,9 @@ void git_submit(knox_app_t *app, knox_ask_t ask, const char *text)
 
 void git_answer(knox_app_t *app, knox_ask_t ask, bool yes)
 {
-    if (ask == ASK_PUSH || ask == ASK_PUSH_NAME) {
+    if (ask == ASK_PUSH) {
         if (yes)
-            push_now(app, false);
+            push_now(app, app->ask_protected);
         else
             app_say(app, "Nothing was pushed");
     } else if (ask == ASK_DROP_STASH) {

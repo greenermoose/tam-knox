@@ -7,6 +7,8 @@ Updated: 2026-12-27, after building 1.2.0 (W20)
 
 STATE
 
+  1.2.3 on dev (W23): main, master and test ask Yes or No, Yes marked.
+
   1.2.2 on dev (W22): one footer layout, keys at the left and name and
   version at the right. Not yet tried by Fred.
 
@@ -41,7 +43,7 @@ WATCH OUT
     libtam-tui installed.
   - Never invoke git commit -a or git add -A: tam-knox commits only the
     explicitly staged file paths in the active repository.
-  - Push (p) always asks. Sync (y) asks only on main, master and test,
-    where a push wants the name typed because y also answers Yes.
+  - Push (p) always asks. Sync (y) asks only on main, master and test.
+    Those questions have Yes marked, by Fred's word (W23).
   - Follow tam-idol/keys/keybindings.md: no Meta bindings, no Alt+Left/
     Right or Alt+F1..F12, and no double-acting Ctrl codes.

@@ -22,11 +22,10 @@ and `tam-knox --binds`, which prints the keys in effect.
 | `o` | list the branches, to check one out or create one |
 | `z` | list the stashes |
 
-Push asks first, with No marked. Sync does not ask, except on `main`,
-`master` and `test`, or a branch that pushes to one of them. There, to push
-you type the branch name, because `y` both starts a sync and answers Yes,
-and a sync with nothing to push asks Yes or No. Tab and the arrows move the
-mark between Yes and No. Pasted text never answers a question.
+Push asks first, with No marked. Sync does not ask. On `main`, `master` and
+`test`, or a branch that pushes to one of them, both push and sync ask with
+Yes marked, so `Enter` or `y` answers Yes. Tab and the arrows move the mark
+between Yes and No. Pasted text never answers a question.
 
 Pull and sync never merge. When both sides have new commits they change
 nothing and say so.

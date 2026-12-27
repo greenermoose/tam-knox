@@ -49,6 +49,9 @@ keys apply: `j` `k`, `b` `Space` to page, `v` to mark, `/` `n` `N`, `q`.
 - Rendered Markdown shows no italic or strikethrough; `libtam-tui` has
   neither.
 
+Changed by Fred on 2026-12-27 (1.2.3): `y` syncs other branches without
+asking, and the three protected branches ask Yes or No with Yes marked.
+
 ## Migration (D97)
 
 The table's last column is the record of old keys. No aliases are kept.

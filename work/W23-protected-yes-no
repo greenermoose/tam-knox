@@ -1,0 +1,18 @@
+W23 - Yes or No on protected branches (1.2.3)
+
+Date: 2026-12-27
+Branch: dev
+Version: 1.2.3
+AI harness: Claude Code 2.1.358
+AI model: claude-sonnet-5-6
+
+GUIDANCE
+
+  "use Yes/No for main too, with Yes selected by default"
+
+DONE
+
+  - main, master and test, and branches pushing to them, ask Yes or No
+    with Yes marked. The typed branch name is gone, so y then y pushes.
+  - Other branches are unchanged: y syncs at once, p asks with No marked.
+  - make test passes. Installed in ~/.local.

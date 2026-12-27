@@ -646,50 +646,43 @@ static void test_push_pull_sync(void)
           !remote_has("alpha", "dev", "Ours"));
     git(alpha, "reset", "-q", "--hard", "origin/dev");
 
-    /* main wants its name. yy cannot push it. */
+    /* main asks Yes or No, with Yes marked. */
     git(beta, "commit", "-q", "--allow-empty", "-m", "For main");
     keys(CTL('u'));
     keys("j");
     check(shown("CHANGES: beta"));
-    keys("yy" ENTER);
-    check(shown("That is not main; nothing was pushed"));
     keys("p");
-    check(shown("Type main to push 1 commit(s) of beta"));
-    keys(ENTER);
-    check(shown("That is not main"));
-    keys("pmain" ESC);
+    check(shown("Push 1 commit(s) of beta to origin/main?") && shown("[>Yes<]"));
+    keys("n");
     check(shown("Nothing was pushed"));
-    keys("p\033[200~main\n\033[201~");
-    check(tam_tui_modal(tui) == TAM_TUI_MODAL_PROMPT);
+    keys("y");
+    check(shown("Sync beta: pull, then push 1 commit(s)") && shown("[>Yes<]"));
+    keys("\t" ENTER);
+    check(shown("Nothing was pushed"));
+    keys("y\033[D");
+    check(shown("[>No<]"));
     keys(ESC);
     check(remote_has("beta", "main", "First commit"));
     /* The branch changed under the question. */
-    keys("pmain");
+    keys("p");
     git(beta, "checkout", "-q", "-b", "test");
     keys(ENTER);
     check(shown("no longer on main") && remote_has("beta", "main", "First commit"));
     git(beta, "checkout", "-q", "main");
-    /* A branch of another name that tracks main is as protected. */
+    /* A branch of another name that tracks main is asked about too. */
     git(beta, "checkout", "-q", "-b", "work", "--track", "origin/main");
     git(beta, "merge", "-q", "--ff-only", "main");
     keys("p");
-    check(shown("Type main to push"));
+    check(shown("to origin/main?") && shown("[>Yes<]"));
     keys(ESC);
     git(beta, "checkout", "-q", "main");
-    keys("ymain" ENTER);
-    check(shown("beta (main): pushed 1 commit(s)") && remote_has("beta", "main", "For main"));
-    /* With nothing to push, main still asks. No is marked; Tab and the arrows
-     * move the mark, and Enter takes it. */
-    keys("y");
-    check(shown("Sync beta: pull, then push 0 commit(s)") && shown("[>No<]"));
-    keys("\t");
-    check(shown("[>Yes<]"));
-    keys("\033[C");
-    check(shown("[>No<]"));
-    keys("\033[D" ENTER);
-    check(shown("up to date with remote"));
     keys("y" ENTER);
-    check(shown("Nothing was pushed"));
+    check(shown("beta (main): pushed 1 commit(s)") && remote_has("beta", "main", "For main"));
+    /* With nothing to push it still asks. */
+    keys("y");
+    check(shown("Sync beta: pull, then push 0 commit(s)") && shown("[>Yes<]"));
+    keys("\033[C\t" ENTER);
+    check(shown("up to date with remote"));
     close_app();
 }
 

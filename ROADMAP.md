@@ -3,7 +3,7 @@
 `tam-knox` is Tamlinux's terminal multi-repository Git workbench and file
 viewer, written in C17 on top of `libtam`.
 
-- **Current version:** `1.2.2` (branch `dev`)
+- **Current version:** `1.2.3` (branch `dev`)
 - **Progress:** PH01 to PH03 done; PH04 built, not accepted
 - **Versioning:** Semantic versioning; minor adds features or capabilities,
   patch fixes defects or refines UI and bindings.
@@ -64,6 +64,7 @@ viewer, written in C17 on top of `libtam`.
 
 | Version | Milestone | Status |
 | --- | --- | --- |
+| **1.2.3** | Protected branches ask Yes or No, with Yes marked, in place of the typed name | Built 2026-12-27, not accepted |
 | **1.2.2** | Sync asks only on protected branches; Tab and arrows choose Yes or No (libtam 0.50.0) | Built 2026-12-27, not accepted |
 | **1.2.1** | Keys at the left of the bottom row, program name and version at the right (libtam 0.49.0) | Built 2026-12-27, not accepted |
 | **1.2.0** | One key for each action, git actions on plain letters, mouse, and the screens on `libtam-tui` (libtam 0.47.0) | Built 2026-12-27, not accepted |
