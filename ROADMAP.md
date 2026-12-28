@@ -3,8 +3,8 @@
 `tam-knox` is Tamlinux's terminal multi-repository Git workbench and file
 viewer, written in C17 on top of `libtam`.
 
-- **Current version:** `1.2.8` (branch `dev`)
-- **Progress:** PH01 to PH03 done; PH04 built, not accepted
+- **Current version:** `1.3.0` (branch `dev`)
+- **Progress:** PH01 to PH03 done; PH04 and PH05 built, not accepted
 - **Versioning:** Semantic versioning; minor adds features or capabilities,
   patch fixes defects or refines UI and bindings.
 
@@ -16,6 +16,7 @@ viewer, written in C17 on top of `libtam`.
 | **PH02** | 0.2.0 | Branch checkout/creation modal, stash management, and side-by-side split diff | [P02-branch-stash-and-split-diff.md](plans/P02-branch-stash-and-split-diff.md) | Done (2026-11-25) |
 | **PH03** | 0.3.0–1.1.10 | File filtering, batch fetch, user keymaps, v1.0 completion, libtam integration, and UX polish | [P03-filter-batch-fetch-and-keymap.md](plans/P03-filter-batch-fetch-and-keymap.md) | 1.1.10 in Develop |
 | **PH04** | 1.2.0 | One key for each action, on the shared terminal interface | [P04-key-layout.md](plans/P04-key-layout.md) | Built, not accepted |
+| **PH05** | 1.3.0 | Changes unfolds and previews the chosen file | [P05-changes-preview.md](plans/P05-changes-preview.md) | Built, not accepted |
 
 ## Phases and milestones
 
@@ -72,6 +73,12 @@ viewer, written in C17 on top of `libtam`.
 | **1.2.2** | Sync asks only on protected branches; Tab and arrows choose Yes or No (libtam 0.50.0) | Built 2026-12-27, not accepted |
 | **1.2.1** | Keys at the left of the bottom row, program name and version at the right (libtam 0.49.0) | Built 2026-12-27, not accepted |
 | **1.2.0** | One key for each action, git actions on plain letters, mouse, and the screens on `libtam-tui` (libtam 0.47.0) | Built 2026-12-27, not accepted |
+
+### Phase PH05: Previewing changes — [P05-changes-preview.md](plans/P05-changes-preview.md)
+
+| Version | Milestone | Status |
+| --- | --- | --- |
+| **1.3.0** | Changes unfolds when it has the keys, and a tab shows the chosen file | Built 2026-12-28, not accepted |
 
 ## How a milestone is done
 

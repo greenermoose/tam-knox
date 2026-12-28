@@ -69,16 +69,32 @@ void app_ensure_details(knox_app_t *app, size_t repo, const char *commit)
     app->details_repo = repo;
 }
 
+/* The first tab with the chosen repository's graph in front, or NULL. */
+static knox_pane_t *graph_of_repo(knox_app_t *app)
+{
+    for (size_t i = 0; i < app->tab_count; i++) {
+        knox_pane_t *p = app->tabs[i].active_pane;
+        if (p && p->content == KNOX_PANE_GRAPH && p->repo_idx == app->active_repo)
+            return p;
+    }
+    return NULL;
+}
+
 void app_git_changed(knox_app_t *app)
 {
     knox_pane_t *pane = app_pane(app);
     bool own = pane && pane->content == KNOX_PANE_GRAPH &&
                pane->repo_idx == app->active_repo;
+    if (!own) { /* a file may be covering it */
+        pane = graph_of_repo(app);
+        own = pane != NULL;
+    }
     app_ensure_graph(app, app->active_repo,
                      own ? pane->graph_all_branches : true,
                      own ? pane->graph_show_remotes : true, true);
     app->details_hash[0] = '\0'; /* the working tree's may differ now */
     knox_explorer_refresh_git_status(&app->explorer, &app->ws);
+    app->preview_stale = true;
 }
 
 void app_select_repo(knox_app_t *app, size_t index)
@@ -92,6 +108,14 @@ void app_select_repo(knox_app_t *app, size_t index)
     app_clear_marks(app);
     app->active_repo = index;
     app->changes_list = (tam_tui_list_t){0};
+    /* The last repository's file makes way for a graph. */
+    const knox_tab_t *tab = app_tab(app);
+    if (tab && tab->preview)
+        for (size_t i = 0; i < app->tab_count; i++)
+            if (app->tabs[i].active_pane->content == KNOX_PANE_GRAPH) {
+                app->active_tab = i;
+                break;
+            }
     /* A graph on show follows the repository. */
     knox_pane_t *pane = app_pane(app);
     if (pane && pane->content == KNOX_PANE_GRAPH) {
@@ -182,6 +206,7 @@ knox_tab_t *app_add_tab(knox_app_t *app, const char *title, knox_pane_t *pane)
     snprintf(tab->title, sizeof(tab->title), "%s", title);
     tab->root = root;
     tab->active_pane = pane;
+    tab->preview = false;
     app->active_tab = app->tab_count++;
     app->focus = FOCUS_MAIN;
     return tab;
@@ -202,11 +227,24 @@ static char file_badge(const knox_repo_t *repo, const char *abs_path)
     return ' ';
 }
 
-/* Columns to render a document at before its pane has been drawn. */
-static int new_pane_cols(const knox_app_t *app)
+int app_new_pane_cols(const knox_app_t *app)
 {
     int cols = tam_tui_screen(app->tui).cols - (app->sidebar_visible ? 40 : 0) - 2;
     return cols < 40 ? 72 : cols;
+}
+
+void app_file_title(const knox_repo_t *repo, const char *abs_path, char *out,
+                    size_t cap)
+{
+    const char *base = strrchr(abs_path, '/');
+    base = (base && base[1]) ? base + 1 : abs_path;
+    char badge = repo ? file_badge(repo, abs_path) : ' ';
+    if (repo && badge != ' ')
+        snprintf(out, cap, "%s %s %c", base, repo->name, badge);
+    else if (repo)
+        snprintf(out, cap, "%s %s", base, repo->name);
+    else
+        snprintf(out, cap, "%s", base);
 }
 
 void app_open_file(knox_app_t *app, const char *abs_path)
@@ -218,6 +256,7 @@ void app_open_file(knox_app_t *app, const char *abs_path)
         if (p && p->content == KNOX_PANE_VIEWER && p->doc.abs_path &&
             strcmp(p->doc.abs_path, abs_path) == 0) {
             app_close_picker(app);
+            app->tabs[i].preview = false; /* opened by name: it stays */
             app->active_tab = i;
             app->focus = FOCUS_MAIN;
             return;
@@ -225,22 +264,14 @@ void app_open_file(knox_app_t *app, const char *abs_path)
     }
 
     const knox_repo_t *repo = knox_workspace_find_repo_for_path(&app->ws, abs_path);
-    const char *base = strrchr(abs_path, '/');
-    base = (base && base[1]) ? base + 1 : abs_path;
-    char badge = repo ? file_badge(repo, abs_path) : ' ';
     char title[64];
-    if (repo && badge != ' ')
-        snprintf(title, sizeof(title), "%s %s %c", base, repo->name, badge);
-    else if (repo)
-        snprintf(title, sizeof(title), "%s %s", base, repo->name);
-    else
-        snprintf(title, sizeof(title), "%s", base);
+    app_file_title(repo, abs_path, title, sizeof(title));
 
     knox_pane_t *pane = knox_pane_new(KNOX_PANE_VIEWER, app->active_repo);
     if (!pane)
         return;
     if (knox_viewer_open_file(&pane->doc, abs_path, repo ? repo->name : NULL, true,
-                              new_pane_cols(app), app->opts.ascii) != 0) {
+                              app_new_pane_cols(app), app->opts.ascii) != 0) {
         knox_pane_free(pane);
         app_fail(app, "Cannot read %s: %s", abs_path, strerror(errno));
         return;
@@ -314,6 +345,7 @@ void app_update(knox_app_t *app)
     knox_explorer_rebuild(&app->explorer, &app->ws);
     app->graph_loaded = false;
     app->details_hash[0] = '\0';
+    app->preview_stale = true;
 
     size_t reloaded = 0, stale = 0;
     for (size_t i = 0; i < app->tab_count; i++) {

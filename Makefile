@@ -47,7 +47,7 @@ CFLAGS ?= -O2 -g
 override CFLAGS += -std=c17 -Wall -Wextra -Wpedantic -Wshadow -Wvla
 
 CORE_OBJECTS = $(addprefix $(BUILD)/,git.o graph.o explorer.o keymap.o syntax.o viewer.o pane.o \
-  binds.o ui.o draw.o draw_doc.o actions.o git_actions.o run.o print.o)
+  binds.o ui.o preview.o draw.o draw_doc.o actions.o git_actions.o run.o print.o)
 OBJECTS = $(BUILD)/main.o $(CORE_OBJECTS)
 
 all:

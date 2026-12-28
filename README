@@ -45,7 +45,8 @@ KEYS
   1 to 0               Pick a tab, as Alt+1 to Alt+0 do; Alt+P and Alt+N step
                        through them
   Alt+V, Alt+H, Alt+B  Split side by side or stacked; sidebar on or off
-  Tab, Shift+Tab       Next, previous pane
+  Tab, Shift+Tab       Next, previous pane; in Changes the list unfolds and
+                       a tab shows the chosen file
   Enter                Open
   w, r, d              Wrap, rendered view, side-by-side diff
   e, t                 Open in tam-edit; whole file as of a commit

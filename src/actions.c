@@ -36,7 +36,9 @@ static size_t all_stops(knox_app_t *app, stop_t *stops)
         stops[n++] = (stop_t){ FOCUS_EXPLORER, NULL };
     } else if (app->sidebar_visible) {
         stops[n++] = (stop_t){ FOCUS_REPOS, NULL };
-        stops[n++] = (stop_t){ FOCUS_CHANGES, NULL };
+        const knox_repo_t *repo = app_repo(app);
+        if (repo && repo->change_count > 0)
+            stops[n++] = (stop_t){ FOCUS_CHANGES, NULL };
     }
     knox_tab_t *tab = app_tab(app);
     if (app->picker) {
@@ -269,6 +271,7 @@ static void split(knox_app_t *app, knox_node_type_t type)
         return;
     }
     tab->active_pane = pane;
+    tab->preview = false;
     app->focus = FOCUS_MAIN;
     app_say(app, type == KNOX_NODE_SPLIT_V ? "Split side by side"
                                            : "Split one above the other");
@@ -879,6 +882,7 @@ static void follow_lists(knox_app_t *app)
 {
     if (app->repos_list.current != app->active_repo)
         app_select_repo(app, app->repos_list.current);
+    app_follow_changes(app);
     knox_tab_t *tab = app_tab(app);
     knox_pane_t *panes[MAX_PANES];
     size_t n = tab ? knox_split_leaves(tab->root, panes, MAX_PANES) : 0;

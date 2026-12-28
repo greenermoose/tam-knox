@@ -201,7 +201,9 @@ static int repos_rows(int rows, size_t count)
 
 static void draw_source_control(knox_app_t *app, tam_tui_rect_t area)
 {
-    int top = repos_rows(area.rows, app->ws.count);
+    /* Folded, the header and the current repository are left. */
+    int top = app->changes_open && area.rows > 4
+              ? 2 : repos_rows(area.rows, app->ws.count);
     tam_tui_rect_t repos = {area.row, area.col, top, area.cols};
     tam_tui_rect_t changes = {area.row + top, area.col, area.rows - top, area.cols};
 

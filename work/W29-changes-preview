@@ -1,0 +1,33 @@
+W29 CHANGES UNFOLDS AND PREVIEWS (1.3.0)
+
+Date: 2026-12-28
+AI harness: Claude Code 2.1.358
+AI model: claude-sonnet-5-6
+
+GUIDANCE
+
+  Fred: "when you Tab from Repositories to Changes, the list of
+  repositories collapses to show just the current repository, and the list
+  of changes expands to show them all."
+
+  Fred: "the tab showing the contents of the currently selected change gets
+  shown, not focus. The focus is still in changes [...] Only tab into
+  changes if there are some changes in the current repository."
+
+  Fred: "whole file. Enter shows diffs."
+
+DONE
+
+  - src/preview.c keeps one preview tab and folds the repositories.
+  - Tab skips an empty Changes.
+  - Choosing another repository brings a graph in front of the preview,
+    and a reload keeps the graph's branch filter while it is covered.
+  - make test and make sanitize pass. Not tried in a real terminal.
+
+FAILED
+
+  Nothing.
+
+HANDOFF
+
+  - Fred to try it; plans/P05 has the behaviour.

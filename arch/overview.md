@@ -18,6 +18,7 @@ and `libtam-tui.a` (`tam_tui.h`) with the two it needs.
 | **Split Panes & Tabs** | `src/pane.c` | Binary split-pane tree (`KNOX_SPLIT_V`, `KNOX_SPLIT_H`) inside each workbench tab, walked in order; `libtam-tui` divides the screen |
 | **Keys** | `src/binds.c` | One table for the keys, hints, menus, help and `--binds`, with `keymap.ini` over it |
 | **State** | `src/ui.c`, `src/ui.h` | What is open and chosen: repositories, marks, tabs, panes, lists |
+| **Preview** | `src/preview.c` | The tab that follows the chosen change, and when the repositories fold away |
 | **Drawing** | `src/draw.c`, `src/draw_doc.c` | The whole frame from the state; files and diffs are lists with one row per screen row, so rows take clicks |
 | **Actions** | `src/actions.c`, `src/git_actions.c` | What each action name does; `git_actions.c` holds everything that changes a repository, and its questions |
 | **Loop** | `src/run.c` | Terminal modes, input, resize, pause and the editor |

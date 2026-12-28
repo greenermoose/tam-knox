@@ -82,6 +82,10 @@ typedef struct {
     bool                 exploring; /* the sidebar shows the explorer */
     knox_focus_t         focus;
     tam_tui_list_t       repos_list, changes_list, explorer_list;
+    bool                 changes_open; /* the repositories are folded away */
+    bool                 previewing;   /* the keys were in Changes */
+    bool                 preview_stale; /* Git or the files changed */
+    char                 preview_path[4096];
     char               **marks; /* marked paths of the active repository */
     size_t               mark_count;
 
@@ -143,6 +147,11 @@ knox_tab_t *app_tab(knox_app_t *app);
 knox_pane_t *app_pane(knox_app_t *app);
 knox_tab_t *app_add_tab(knox_app_t *app, const char *title, knox_pane_t *pane);
 void app_open_file(knox_app_t *app, const char *abs_path);
+/* "name repository M", for a tab. */
+void app_file_title(const knox_repo_t *repo, const char *abs_path, char *out,
+                    size_t cap);
+/* Columns to render a document at before its pane has been drawn. */
+int app_new_pane_cols(const knox_app_t *app);
 /* Takes diff_text. */
 void app_open_diff(knox_app_t *app, const char *title, const char *breadcrumb,
                    char *diff_text);
@@ -166,6 +175,9 @@ size_t doc_row_of(const knox_viewer_doc_t *doc, size_t line);
 tam_tui_list_t *app_list(knox_app_t *app, size_t *count);
 size_t app_pane_rows(knox_app_t *app, const knox_pane_t *pane);
 const char *app_view(knox_app_t *app);
+
+/* preview.c: folds and unfolds the sidebar and shows the chosen change. */
+void app_follow_changes(knox_app_t *app);
 
 /* draw.c */
 void knox_ui_styles(tam_tui_t *tui);

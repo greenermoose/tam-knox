@@ -60,6 +60,15 @@ They open in the main pane. `Escape` closes them.
 | `Backspace` | from the explorer, back to its repository |
 | `Escape` | close a box, prompt or list; clear a find or the marks. Never quits |
 
+## Changes
+
+When `Tab`, `Shift+Tab` or a click brings the keys to Changes, the list of
+repositories folds to the current one and Changes takes the room. One tab in
+the main pane shows the whole of the chosen file and follows the cursor,
+while the keys stay in Changes. A deleted file shows as last committed, and
+`Enter` still shows the diff. Going back to Repositories unfolds them. A
+repository with no changes has no stop at Changes.
+
 ## Files, diffs and the graph
 
 | Key | Action |

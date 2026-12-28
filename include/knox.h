@@ -569,6 +569,7 @@ typedef struct {
     char              title[64];
     knox_split_node_t *root;
     knox_pane_t       *active_pane;
+    bool              preview; /* follows the chosen change */
 } knox_tab_t;
 
 knox_pane_t       *knox_pane_new(knox_pane_content_t content, size_t repo_idx);

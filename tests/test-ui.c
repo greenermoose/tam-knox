@@ -320,14 +320,18 @@ static void test_panes_and_tabs(void)
     open_app(NULL);
     keys("\t");
     check(at("CHANGES"));
+    /* Past Changes, the main part shows the chosen file. */
     keys("\t");
-    check(at("Git Graph"));
+    check(at("alpha > README.md"));
     keys("\t");
     check(at("REPOSITORIES"));
     keys(SHIFT_TAB);
-    check(at("Git Graph"));
+    check(at("alpha > README.md"));
     keys(ESC "i");
     check(at("CHANGES"));
+    keys("2");
+    keys(CTL('d'));
+    check(app.tab_count == 1);
     keys(EXPLORER);
     check(at("EXPLORER") && !shown("REPOSITORIES"));
     keys(GRAPH);
@@ -353,14 +357,16 @@ static void test_panes_and_tabs(void)
     keys(ESC ESC);
     keys(REPOS);
 
-    /* Tab goes through every split too. */
+    /* Tab and Shift+Tab go through every split too. */
     keys(GRAPH);
     keys(ESC "v");
     check(app.focus == FOCUS_MAIN && shown("Split side by side"));
     knox_pane_t *right = app_pane(&app);
     keys("\t");
     check(at("REPOSITORIES"));
-    keys("\t\t");
+    keys(SHIFT_TAB);
+    check(app.focus == FOCUS_MAIN && app_pane(&app) == right);
+    keys(SHIFT_TAB);
     check(app.focus == FOCUS_MAIN && app_pane(&app) != right);
     keys("\t");
     check(app_pane(&app) == right);
@@ -445,9 +451,12 @@ static void test_changes(void)
     check(app_repo(&app)->staged_count == 2);
     keys("cAdd two files" ENTER);
     check(app_repo(&app)->staged_count == 0 && app_repo(&app)->ahead == 1);
-    check(shown("CHANGES: alpha (2)") && column(3, "Uncommitted") >= 0);
+    check(shown("CHANGES: alpha (2)"));
     check(strcmp(git_says(alpha, "log -1 --format=%s"), "Add two files") == 0);
-    check(shown("Add two files"));
+    keys("1");
+    check(column(3, "Uncommitted") >= 0 && shown("Add two files"));
+    keys(REPOS);
+    keys("\t");
 
     /* Enter shows the diff; d and w change how. */
     keys("k" "k" "k" ENTER);
@@ -914,6 +923,88 @@ static void test_long_lines(void)
     close_app();
 }
 
+/* Changes unfolds and the chosen file shows in one tab, without the keys. */
+static void test_preview(void)
+{
+    open_app(NULL);
+    int folded = row_of("CHANGES: alpha");
+    check(app.tab_count == 1 && folded > 4 && shown("beta"));
+
+    keys("\t");
+    check(at("CHANGES: alpha") && row_of("CHANGES: alpha") == 3 && !shown("beta"));
+    check(app.tab_count == 2 && app.active_tab == 1 && shown("Some bolder words"));
+    keys("j");
+    check(at("CHANGES: alpha") && app.tab_count == 2 && shown("alpha > a.txt"));
+    keys("j");
+    check(app.tab_count == 2 && shown("alpha > b.txt"));
+
+    /* The next Tab goes into the file; the list stays unfolded. */
+    keys("\t");
+    check(app.focus == FOCUS_MAIN && row_of("CHANGES: alpha") == 3);
+    keys(SHIFT_TAB);
+    check(at("CHANGES: alpha") && app.tab_count == 2);
+    keys("\t\t");
+    check(at("REPOSITORIES") && row_of("CHANGES: alpha") == folded && shown("beta"));
+
+    /* Another repository: its graph takes the place of the file. */
+    keys(ESC "[B");
+    check(app.active_tab == 0 && shown("Git Graph | beta (main)"));
+    keys(ESC "[A");
+    check(shown("Git Graph | alpha (dev)"));
+
+    /* Enter still shows the diff, in a tab of its own. */
+    keys("\t" ENTER);
+    check(shown("Unified diff") && app.tab_count == 3);
+
+    /* A closed preview stays closed until another file is chosen. */
+    keys(SHIFT_TAB);
+    check(at("CHANGES: alpha") && app.active_tab == 1);
+    keys(CTL('d'));
+    check(app.tab_count == 2);
+    keys("j");
+    check(app.tab_count == 3 && shown("alpha > a.txt"));
+
+    /* A split preview is kept, and the next file gets a new tab. */
+    keys(ESC "v");
+    keys(SHIFT_TAB SHIFT_TAB);
+    check(at("CHANGES: alpha") && app.tab_count == 4);
+    close_app();
+
+    /* No changes: Tab goes past Changes, both ways. */
+    open_app(NULL);
+    keys(ESC "[B");
+    check(shown("CHANGES: beta (0)"));
+    int split = row_of("CHANGES: beta");
+    keys("\t");
+    check(app.focus == FOCUS_MAIN && app.tab_count == 1);
+    check(row_of("CHANGES: beta") == split);
+    keys("\t");
+    check(at("REPOSITORIES"));
+    keys(SHIFT_TAB);
+    check(app.focus == FOCUS_MAIN);
+
+    /* A click on a changed file does what Tab does; a gone file still shows. */
+    char gone[128];
+    snprintf(gone, sizeof(gone), "%s/list.txt", beta);
+    check(unlink(gone) == 0);
+    keys(REPOS "u");
+    click("D list.txt", LEFT_CLICK);
+    check(at("CHANGES: beta") && row_of("CHANGES: beta") == 3);
+    check(shown("deleted; last committed") && shown("line 1 of the list"));
+
+    /* A link is named, not followed. */
+    check(symlink("/etc/hostname", gone) == 0);
+    keys("u");
+    check(shown("(symbolic link to /etc/hostname)") && app.tab_count == 2);
+
+    /* The last change goes away: back to the repositories. */
+    check(unlink(gone) == 0);
+    git(beta, "checkout", "-q", "--", "list.txt");
+    keys("u");
+    check(at("REPOSITORIES") && row_of("CHANGES: beta (0)") == split);
+    close_app();
+}
+
 /* The sidebar gives the repositories the rows they need. */
 static void test_many_repos(void)
 {
@@ -988,6 +1079,7 @@ int main(void)
     (void)tam_locale_init();
     make_workspace();
     test_start_and_leave();
+    test_preview();
     test_panes_and_tabs();
     test_changes();
     test_explorer_and_files();

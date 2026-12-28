@@ -48,3 +48,5 @@ IN THIS REPOSITORY
                                            keymap.ini, and 1.0 complete workbench
   PH04 / P04-key-layout.md                 1.2.0: one key for each action, on
                                            libtam-tui
+  PH05 / P05-changes-preview.md            1.3.0: Changes unfolds and previews
+                                           the chosen file
