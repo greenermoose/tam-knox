@@ -238,18 +238,22 @@ int main(int argc, char **argv)
     assert(setenv("XDG_RUNTIME_DIR", root, 1) == 0);
     start(ws, "xterm-256color", NULL);
     expect("First commit");
+    static const char BAD_KEYS[] = "incorrect\n";
+    assert(tam_fs_write_atomic(keys_path, BAD_KEYS, sizeof(BAD_KEYS) - 1, 0,
+                               0644) == 0);
+    press("\005reload\r"); /* Ctrl+E, filter the Commands list, Enter. */
+    expect("expected: include NAME");
     static const char KEYS[] = "bind tam-knox F6 update\n"
                                "bind tam-knox F6 reload-keys\n";
     assert(tam_fs_write_atomic(keys_path, KEYS, sizeof(KEYS) - 1, 0, 0644) == 0);
     assert(tam_tui_keys_signal("tam-knox") == 0);
     expect("reloaded");
-    static const char BAD_KEYS[] = "incorrect\n";
     assert(tam_fs_write_atomic(keys_path, BAD_KEYS, sizeof(BAD_KEYS) - 1, 0,
                                0644) == 0);
     press("\033[17~"); /* F6 still reloads, rather than updating Git and files. */
     expect("expected: include NAME");
     assert(unlink(keys_path) == 0);
-    press("\005reload\r"); /* Ctrl+E, filter the Commands list, Enter. */
+    press("\033[17~"); /* The failed reload left F6 bound to reload-keys. */
     expect("reloaded");
     quit();
     free(keys_path);
