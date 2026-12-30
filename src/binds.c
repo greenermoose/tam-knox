@@ -65,12 +65,10 @@ static const tam_tui_action_t EVERYWHERE[] = {
     { "copy",                "Copy the path or commit",           { "Ctrl+C" }, 0 },
     { "update",              "Refresh everything",                { "u", "Ctrl+U" }, 0 },
     { "clear-screen",        "Redraw the screen",                 { "Ctrl+L" }, 0 },
+    { "reload-keys",         "Reload keys",                       { NULL }, 0 },
     { "cancel-mode",         "Close, cancel or clear",            { "Escape" }, 0 },
     { "pause",               "Pause tam-knox",                    { "Ctrl+P" }, 0 },
-};
-
-/* Without a key of their own; only a keymap.ini brings these in. */
-static const tam_tui_action_t KEYLESS[] = {
+    /* Older keymaps can still bind these by action name. */
     { "explore-repo",        "Explore this repository",           { NULL }, 0 },
     { "focus-other-pane",    "Next split in this tab",            { NULL }, 0 },
     { "stage-or-page-down",  "Stage, or go down a page",          { NULL }, 0 },
@@ -123,12 +121,14 @@ static const tam_tui_action_t FILE_VIEW[] = {
 };
 static const tam_tui_action_t BRANCHES[] = {
     { "open-or-inspect", "Check out",                 { NULL }, HINT | MENU },
-    { "branch-new",      "New branch",                { "Ctrl+N" }, HINT | MENU },
+    { "new",             "New branch",                { "Ctrl+N" }, HINT | MENU },
+    { "branch-new",      "New branch (explicit)",     { NULL }, 0 },
     { "find",            "Find, narrowing the list",  { NULL }, MENU },
 };
 static const tam_tui_action_t STASHES[] = {
     { "open-or-inspect", "Show the diff",             { NULL }, MENU },
-    { "stash-new",       "New stash",                 { "Ctrl+N" }, HINT | MENU },
+    { "new",             "New stash",                 { "Ctrl+N" }, HINT | MENU },
+    { "stash-new",       "New stash (explicit)",      { NULL }, 0 },
     { "stash-apply",     "Apply, keeping it",         { "a" }, MENU },
     { "stash-pop",       "Apply and remove",          { "p" }, MENU },
     { "stash-drop",      "Drop, after asking",        { "d" }, MENU },
@@ -153,25 +153,13 @@ static void drop_key(tam_tui_action_t *action, const knox_keybind_t *bind)
         action->keys[n++] = NULL;
 }
 
-static bool has_action(const tam_tui_action_t *table, size_t count, const char *id)
-{
-    for (size_t i = 0; i < count; i++)
-        if (strcmp(table[i].id, id) == 0)
-            return true;
-    return false;
-}
-
 /* A key from keymap.ini comes first, and leaves whatever had it. */
-static void apply_keymap(tam_tui_action_t *table, size_t *count,
+static void apply_keymap(tam_tui_action_t *table, size_t count,
                          const knox_keymap_t *km)
 {
     for (size_t b = 0; km && b < km->count; b++) {
         const knox_keybind_t *bind = &km->entries[b];
-        for (size_t k = 0; k < COUNT(KEYLESS); k++)
-            if (strcmp(bind->widget, KEYLESS[k].id) == 0 &&
-                !has_action(table, *count, bind->widget))
-                table[(*count)++] = KEYLESS[k];
-        for (size_t i = 0; i < *count; i++) {
+        for (size_t i = 0; i < count; i++) {
             drop_key(&table[i], bind);
             if (strcmp(table[i].id, bind->widget) != 0)
                 continue;
@@ -185,12 +173,11 @@ static void apply_keymap(tam_tui_action_t *table, size_t *count,
 tam_tui_actions_t *knox_actions_new(const knox_keymap_t *km, bool user,
                                     char *err, size_t cap)
 {
-    static tam_tui_action_t table[COUNT(EVERYWHERE) + COUNT(KEYLESS)];
+    static tam_tui_action_t table[COUNT(EVERYWHERE)];
     static tam_tui_action_t explorer[COUNT(EXPLORER)];
-    size_t count = COUNT(EVERYWHERE);
     memcpy(table, EVERYWHERE, sizeof(EVERYWHERE));
     memcpy(explorer, EXPLORER, sizeof(EXPLORER));
-    apply_keymap(table, &count, km);
+    apply_keymap(table, COUNT(table), km);
     for (size_t b = 0; km && b < km->count; b++)
         for (size_t i = 0; i < COUNT(explorer); i++)
             drop_key(&explorer[i], &km->entries[b]);
@@ -200,7 +187,7 @@ tam_tui_actions_t *knox_actions_new(const knox_keymap_t *km, bool user,
         const tam_tui_action_t *table;
         size_t count;
     } views[] = {
-        { NULL,          table,     count },
+        { NULL,          table,     COUNT(table) },
         { VIEW_REPOS,    REPOS,     COUNT(REPOS) },
         { VIEW_CHANGES,  CHANGES,   COUNT(CHANGES) },
         { VIEW_EXPLORER, explorer,  COUNT(explorer) },

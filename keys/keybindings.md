@@ -44,6 +44,9 @@ They open in the main pane. `Escape` closes them.
 | `p` | | apply and remove |
 | `d` | | drop, after asking |
 
+`Ctrl+N` reports the standard `new` action in every view. Action files
+that name `branch-new` or `stash-new` still work in those lists.
+
 ## Places
 
 | Key | Action |
@@ -112,8 +115,24 @@ the wheel scrolls the list under the pointer.
 
 ## Your own keys
 
-Put them in `~/.config/tamlinux/tam-knox/keymap.ini`, or name another file
-in `TAM_KNOX_KEYMAP`:
+Put them in `~/.config/tamlinux/keys/tam-knox.keys`:
+
+```text
+include standard
+bind tam-knox F5 update
+bind tam-knox F6 repo-pull
+unbind tam-knox q
+```
+
+The last definition of a key wins. Use **Reload keys** in `Ctrl+E`, or
+run `tam-keys reload tam-knox`, to apply the file to a running workbench.
+The action `reload-keys` can itself be bound to a key.
+
+Existing `~/.config/tamlinux/tam-knox/keymap.ini` bindings and files named
+by `TAM_KNOX_KEYMAP` are still read at startup. Shared key files override
+them where they use the same key. To move a line to the shared file, spell
+`F5 = update` as `bind tam-knox F5 update`, and `q = unbind` as
+`unbind tam-knox q`:
 
 ```ini
 [keymap]

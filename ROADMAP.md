@@ -3,7 +3,7 @@
 `tam-knox` is Tamlinux's terminal multi-repository Git workbench and file
 viewer, written in C17 on top of `libtam`.
 
-- **Current version:** `1.3.0` (branch `dev`)
+- **Current version:** `1.4.0` (branch `dev`)
 - **Progress:** PH01 to PH03 done; PH04 and PH05 built, not accepted
 - **Versioning:** Semantic versioning; minor adds features or capabilities,
   patch fixes defects or refines UI and bindings.
@@ -65,6 +65,7 @@ viewer, written in C17 on top of `libtam`.
 
 | Version | Milestone | Status |
 | --- | --- | --- |
+| **1.4.0** | Shared key files reload in the running workbench, with legacy keymap compatibility | Develop |
 | **1.2.7** | `R`, `E` and `C` open repositories and changes, the explorer and the commit graph | Built 2026-12-27, not accepted |
 | **1.2.6** | Builds on musl (`unistd.h` in `run.c`) | Built 2026-12-27, not accepted |
 | **1.2.5** | Plain `1` to `0` pick a tab, as `Alt+1` to `Alt+0` do | Built 2026-12-27, not accepted |

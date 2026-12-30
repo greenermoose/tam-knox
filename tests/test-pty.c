@@ -4,6 +4,7 @@
  * the mouse are tested in test-ui.c.
  */
 #include <tam.h>
+#include <tam_tui.h>
 
 #include <assert.h>
 #include <fcntl.h>
@@ -229,6 +230,30 @@ int main(int argc, char **argv)
     assert(!strstr(out, "8;5;"));
     assert(strstr(out, "\033[") && !strstr(out, "\xe2\x97\x8f"));
     quit();
+
+    /* A running app takes the last definition and rejects a bad reload. */
+    char *keys_dir = tam_path_join(config, "tamlinux/keys");
+    char *keys_path = tam_path_join(keys_dir, "tam-knox.keys");
+    assert(tam_fs_mkdir_p(keys_dir, 0755));
+    assert(setenv("XDG_RUNTIME_DIR", root, 1) == 0);
+    start(ws, "xterm-256color", NULL);
+    expect("First commit");
+    static const char KEYS[] = "bind tam-knox F6 update\n"
+                               "bind tam-knox F6 reload-keys\n";
+    assert(tam_fs_write_atomic(keys_path, KEYS, sizeof(KEYS) - 1, 0, 0644) == 0);
+    assert(tam_tui_keys_signal("tam-knox") == 0);
+    expect("reloaded");
+    static const char BAD_KEYS[] = "incorrect\n";
+    assert(tam_fs_write_atomic(keys_path, BAD_KEYS, sizeof(BAD_KEYS) - 1, 0,
+                               0644) == 0);
+    press("\033[17~"); /* F6 still reloads, rather than updating Git and files. */
+    expect("expected: include NAME");
+    assert(unlink(keys_path) == 0);
+    press("\005reload\r"); /* Ctrl+E, filter the Commands list, Enter. */
+    expect("reloaded");
+    quit();
+    free(keys_path);
+    free(keys_dir);
 
     /* No colors at all when asked. */
     start(ws, "xterm-256color", "--no-color");

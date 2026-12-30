@@ -6,16 +6,31 @@
 #include <string.h>
 #include <unistd.h>
 
+static void reload_keys(knox_app_t *app, tam_tui_actions_t *actions)
+{
+    char err[256];
+    if (tam_tui_actions_reload(actions, err, sizeof(err)) < 0)
+        app_fail(app, "%s", err[0] ? err : strerror(errno));
+    else
+        app_say(app, "Keys reloaded");
+}
+
 /* One event, then the screen it leaves, before any more input: clicks and
  * questions are read against what is shown. */
-static void handle(knox_app_t *app, const tam_tui_event_t *ev)
+static void handle(knox_app_t *app, tam_tui_actions_t *actions,
+                   const tam_tui_event_t *ev)
 {
-    knox_ui_event(app, ev);
+    if (ev->type == TAM_TUI_EVENT_ACTION &&
+        strcmp(ev->action, "reload-keys") == 0)
+        reload_keys(app, actions);
+    else
+        knox_ui_event(app, ev);
     if (app->running)
         (void)knox_ui_draw(app);
 }
 
-static int run(knox_app_t *app, tam_tty_t *tty)
+static int run(knox_app_t *app, tam_tty_t *tty, tam_tui_actions_t *actions,
+               int keys_fd)
 {
     unsigned char buf[512];
     tam_tui_event_t ev;
@@ -25,11 +40,18 @@ static int run(knox_app_t *app, tam_tty_t *tty)
         int n = tam_tty_read(tty, buf, sizeof(buf), timeout);
         if (n == 0) {
             while (timeout > 0 && app->running && tam_tui_timeout(app->tui, &ev) == 1)
-                handle(app, &ev);
+                handle(app, actions, &ev);
             continue;
         }
         if (n == TAM_TTY_EOF)
             break;
+        if (n == TAM_TTY_WOKEN) {
+            if (tam_tui_keys_signaled(actions, keys_fd)) {
+                reload_keys(app, actions);
+                (void)knox_ui_draw(app);
+            }
+            continue;
+        }
         if (n == TAM_TTY_RESIZED) {
             int rows, cols;
             (void)tam_tty_size(tty, &rows, &cols);
@@ -49,7 +71,7 @@ static int run(knox_app_t *app, tam_tty_t *tty)
                 break;
             off += (size_t)took;
             while (app->running && tam_tui_next(app->tui, &ev) == 1)
-                handle(app, &ev);
+                handle(app, actions, &ev);
         }
     }
     return 0;
@@ -125,8 +147,13 @@ int knox_run_workbench(const char *workspace_dir, knox_options_t opts)
     knox_app_init(&app, tui, &tty, actions, opts, workspace_dir);
     if (err[0])
         app_fail(&app, "%s", err);
+    int keys_fd = tam_tui_keys_watch(actions);
+    tam_tty_watch_fd(&tty, keys_fd);
     (void)knox_ui_draw(&app);
-    int status = run(&app, &tty);
+    int status = run(&app, &tty, actions, keys_fd);
+    tam_tty_watch_fd(&tty, -1);
+    if (keys_fd >= 0)
+        close(keys_fd);
 
     knox_app_free(&app);
     tam_tui_close(tui);

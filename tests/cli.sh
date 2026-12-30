@@ -51,6 +51,25 @@ for line in "s${tab}stage" "l${tab}repo-pull" "p${tab}repo-push" "F5${tab}repo-p
         fail "--binds has no line for $line"
 done
 [ -z "$(printf '%s\n' "$binds" | awk -F "$tab" 'NF != 4')" ] || fail "--binds has odd lines"
+for view in default branches stashes; do
+    printf '%s\n' "$binds" | grep -q "^${view}${tab}Ctrl+N${tab}new${tab}" ||
+        fail "--binds has no Ctrl+N new action for $view"
+done
+
+# Shared files override legacy keys without dropping their other bindings.
+mkdir -p "$tmp/tamlinux/keys"
+printf 'bind any F5 update\n' > "$tmp/tamlinux/keys/shared-test.keys"
+cat > "$tmp/tamlinux/keys/tam-knox.keys" <<'EOF'
+include shared-test
+bind tam-knox F5 reload-keys
+bind tam-knox F6 stage-or-page-down
+EOF
+printf '[keymap]\nF5 = repo-pull\nF7 = repo-pull\n' > "$tmp/keymap.ini"
+binds="$(XDG_CONFIG_HOME="$tmp" HOME="$tmp" TAM_KNOX_KEYMAP="$tmp/keymap.ini" "$BIN" --binds)"
+for line in "F5${tab}reload-keys" "F6${tab}stage-or-page-down" "F7${tab}repo-pull"; do
+    printf '%s\n' "$binds" | grep -q "^default${tab}${line}${tab}" ||
+        fail "--binds has no line for $line"
+done
 
 # Without a terminal there is an error and no screen.
 if out="$("$BIN" "$tmp" </dev/null 2>&1)"; then fail "ran without a terminal"; fi

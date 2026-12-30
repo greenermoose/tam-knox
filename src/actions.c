@@ -836,6 +836,13 @@ static bool run_from(const knox_action_t *table, size_t count, knox_app_t *app,
 
 static void run_action(knox_app_t *app, const char *id)
 {
+    /* New creates an item in the active picker, or a tab in the workbench. */
+    if (app->focus == FOCUS_PICKER && strcmp(id, "new") == 0) {
+        if (app->picker == PICKER_BRANCHES)
+            id = "branch-new";
+        else if (app->picker == PICKER_STASHES)
+            id = "stash-new";
+    }
     if (strncmp(id, "tab-", 4) == 0 && id[4] >= '0' && id[4] <= '9' && !id[5]) {
         go_to_tab(app, id[4] == '0' ? 9 : (size_t)(id[4] - '1'));
         return;

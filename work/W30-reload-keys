@@ -1,0 +1,30 @@
+W30 RELOAD SHARED KEYS IN THE RUNNING WORKBENCH
+
+Date: 2026-12-29
+AI harness: Codex CLI 0.180.0
+AI model: gpt-6.2-sol
+
+GUIDANCE
+
+  Fred: "2. Migrate and verify each program"
+
+DONE
+
+  - Added Reload keys in Commands and support for tam-keys reload tam-knox.
+  - Kept legacy keymap.ini bindings below the shared key files. Old
+    action names can still be used when moving a binding to a key file.
+  - Ctrl+N reports the standard new action in all views. It still
+    creates a branch or stash in its respective list and a tab elsewhere.
+  - make test and make sanitize passed. The PTY test checks reload from
+    another process, the Commands menu and a key, including bad input.
+    The CLI test checks includes, override order and legacy compatibility.
+  - idol-check and the check of stock --binds output pass.
+
+FAILED
+
+  - LeakSanitizer needed execution outside the agent sandbox.
+
+HANDOFF
+
+  - Version 1.4.0 is ready for a terminal trial. The workbench was tested
+    with a PTY, including TERM=linux. Physical console use remains open.
