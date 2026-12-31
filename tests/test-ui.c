@@ -874,6 +874,24 @@ static void test_mouse(void)
     click("line 9 of", LEFT_CLICK);
     check(shown("Line 9/60"));
 
+    /* Explorer row clicks, double-click open, and right-click menu. */
+    keys(REPOS);
+    keys(ENTER);
+    check(at("EXPLORER") && shown("+ beta/"));
+    click("+ beta/", LEFT_CLICK);
+    check(strcmp(app.explorer.flat[app.explorer_list.current]->name, "beta") == 0);
+    click("+ beta/", LEFT_CLICK); /* second click expands the folder */
+    check(shown("- beta/"));
+    click("list.txt", LEFT_CLICK);
+    click("list.txt", LEFT_CLICK); /* second click opens the file */
+    check(at("alpha > list.txt") && shown("line 1 of the list"));
+    keys(EXPLORER);
+    click("README.md", RIGHT_CLICK);
+    check(at("EXPLORER") && tam_tui_modal(tui) == TAM_TUI_MODAL_MENU &&
+          shown("Open in tam-edit"));
+    keys(ESC);
+
+    /* Stash row clicks, right-click menu, and confirm-dialog buttons. */
     keys(REPOS);
     click_hint("y Sync");
     check(tam_tui_modal(tui) == TAM_TUI_MODAL_NONE);
@@ -888,7 +906,27 @@ static void test_mouse(void)
     keys("z");
     click_hint("Ctrl+N New stash");
     check(tam_tui_modal(tui) == TAM_TUI_MODAL_PROMPT);
-    keys(ESC);
+    keys("Mouse stash" ENTER);
+    check(shown("Stashes: alpha (1)") && shown("Mouse stash"));
+    /* Clicking the already-selected stash row opens its diff. */
+    click("Mouse stash", LEFT_CLICK);
+    check(shown("Stash stash@{0}"));
+    keys(CTL('d'));
+    keys("z");
+    click("Mouse stash", RIGHT_CLICK);
+    check(tam_tui_modal(tui) == TAM_TUI_MODAL_MENU &&
+          shown("Show the diff") && shown("Apply, keeping it"));
+    click("Apply, keeping it", LEFT_CLICK);
+    check(shown("Stashes: alpha (1)") && shown("M a.txt"));
+    keys("d");
+    check(tam_tui_modal(tui) == TAM_TUI_MODAL_CONFIRM && shown("[>No<]"));
+    click("No", LEFT_CLICK);
+    check(tam_tui_modal(tui) == TAM_TUI_MODAL_NONE &&
+          shown("The stash was kept") && shown("Stashes: alpha (1)"));
+    keys("d");
+    check(tam_tui_modal(tui) == TAM_TUI_MODAL_CONFIRM && shown("Yes"));
+    click("Yes", LEFT_CLICK);
+    check(tam_tui_modal(tui) == TAM_TUI_MODAL_NONE && shown("Stashes: alpha (0)"));
     click_hint("q Quit");
     check(!app.running);
     close_app();

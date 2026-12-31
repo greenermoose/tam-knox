@@ -1,0 +1,43 @@
+W31 VERIFY TAM-KNOX AGAINST P04 AND K95
+
+Date: 2026-12-31
+AI harness: agy 1.6.7
+AI model: Gemini Helium (High)
+
+GUIDANCE
+
+  Fred: "/plan Do the next work slice of Tamlinux 0.9."
+  Fred: "/plan 1 proceed with tam-knox
+  2 mark it done
+
+  Update your plan"
+
+DONE
+
+  - Verified tam-knox 1.4.0 against plans/P04-key-layout.md (including
+    the 1.2.3-1.2.7 amendments) and --binds: every row matches with zero
+    code or binding regressions. No src/ changes or version bump needed.
+  - Added missing K95 mouse assertions in tests/test-ui.c (test_mouse):
+    Explorer folder click-to-select/expand, file double-click to open,
+    Explorer right-click context menu (Open in tam-edit), Stash row
+    click to open its diff, Stash right-click context menu (Apply,
+    keeping it), and confirm-dialog No/Yes button clicks.
+  - Documented F5 beside u and Ctrl+U in keys/keybindings.md to match
+    the shared default binding reported by tam-knox --binds.
+  - make test passed (3.43 s): test-graph, test-git, test-syntax-render,
+    test-p3, test-ui, test-pty (including TERM=linux console colors/ASCII,
+    alternate screen, resize, editor handoff, pause/resume, live key
+    reload), and cli.sh.
+  - make sanitize passed (7.32 s) with ASan and UBSan.
+  - check-keys.lua (source and --binds) and idol-check (tam-idol 1.17.1)
+    exited 0 with zero findings.
+
+NOT RUN
+
+  - No install into ~/.local/bin was performed; the existing 1.3.0
+    override noted in WHATNOW was left untouched.
+  - Physical terminal and kernel-console acceptance remains with Fred.
+
+HANDOFF
+
+  - NB47 automated verification is complete at tam-knox 1.4.0.

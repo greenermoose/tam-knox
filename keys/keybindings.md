@@ -93,7 +93,7 @@ repository with no changes has no stop at Changes.
 | `Ctrl+F`, `/` | find; the explorer and the branches narrow as you type |
 | `n`, `N` | next and previous match |
 | `Ctrl+C` | copy the path, commit or branch |
-| `u`, `Ctrl+U` | refresh the repositories, the graph, the explorer and open files |
+| `u`, `Ctrl+U`, `F5` | refresh the repositories, the graph, the explorer and open files |
 | `Ctrl+L` | redraw the screen |
 | `Ctrl+P` | pause; `fg` comes back |
 | `Ctrl+E` | commands |

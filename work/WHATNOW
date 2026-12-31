@@ -3,9 +3,16 @@ WHATNOW
 What tam-knox is doing now and what comes next. Read this first;
 revise it at the end of every session (work/README-work).
 
-Updated: 2026-12-29, with W30
+Updated: 2026-12-31, with W31
 
 STATE
+
+  1.4.0 on dev (W31, NB47): verified against plans/P04-key-layout.md
+  (including 1.2.3-1.2.7 amendments) and K95. No src/ changes needed.
+  Added Explorer, Stash, and confirm-dialog mouse-click checks in
+  tests/test-ui.c and documented F5 in keys/keybindings.md. make test,
+  make sanitize, check-keys.lua (source and --binds), and idol-check
+  (tam-idol 1.17.1) all passed.
 
   1.4.0 on dev (W30): the workbench reloads shared key files while open.
   Existing keymaps still work. Tests and the stock key audit pass.
