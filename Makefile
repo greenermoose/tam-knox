@@ -57,7 +57,7 @@ _all:
 	+@$(RUN_STAGE) "Build tam-knox" $(MAKE) $(PAR) --no-print-directory $(BUILD)/tam-knox
 
 libtam-check:
-	@printf '#include <tam.h>\n#if TAM_VERSION_MAJOR == 0 && TAM_VERSION_MINOR < 50\n#error libtam 0.50.0 or later required\n#endif\n#include <tam_render.h>\n#include <tam_tui.h>\n' | $(CC) $(CPPFLAGS) -x c -fsyntax-only - || { echo 'tam-knox requires libtam 0.50.0 or later, with libtam-render and libtam-tui' >&2; exit 1; }
+	@printf '#include <tam.h>\n#if TAM_VERSION_MAJOR == 0 && TAM_VERSION_MINOR < 64\n#error libtam 0.64.0 or later required\n#endif\n#include <tam_render.h>\n#include <tam_tui.h>\n' | $(CC) $(CPPFLAGS) -x c -fsyntax-only - || { echo 'tam-knox requires libtam 0.64.0 or later, with libtam-render and libtam-tui' >&2; exit 1; }
 
 $(OBJECTS): | libtam-check
 

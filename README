@@ -13,7 +13,7 @@ Follows the tam-idol 1.8.1 standard.
 
 BUILD AND TRY
 
-  Needs a C17 compiler, Make, and libtam 0.50.0 or later
+  Needs a C17 compiler, Make, and libtam 0.64.0 or later
   with libtam-render and libtam-tui.
   LIBTAM_PREFIX defaults to $HOME/.local. The binary links libc and
   the static libtam archive.

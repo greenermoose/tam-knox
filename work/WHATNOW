@@ -7,6 +7,8 @@ Updated: 2026-12-31, with W31
 
 STATE
 
+  1.4.1 on dev (W32): g opens the shared Guide with the current task; needs libtam 0.64.0.
+
   1.4.0 on dev (W31, NB47): verified against plans/P04-key-layout.md
   (including 1.2.3-1.2.7 amendments) and K95. No src/ changes needed.
   Added Explorer, Stash, and confirm-dialog mouse-click checks in

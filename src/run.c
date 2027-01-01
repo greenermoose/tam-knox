@@ -135,6 +135,8 @@ int knox_run_workbench(const char *workspace_dir, knox_options_t opts)
             .chars = opts.ascii_text ? TAM_TUI_CHARS_ASCII : TAM_TUI_CHARS_UNICODE,
         };
         tui = tam_tui_open(&options);
+        tam_tui_guide_context(tui, "Your repositories",
+            "Move to a repository and open it. Ctrl+E lists every command.");
     }
     if (!tui) {
         fprintf(stderr, "tam-knox: standard input and output must be a terminal\n");
