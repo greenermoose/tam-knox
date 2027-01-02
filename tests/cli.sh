@@ -18,6 +18,8 @@ echo "$out_help" | grep -q "Multi-repository Git workbench" || {
     echo "cli.sh: --help missing summary" >&2
     exit 1
 }
+echo "$out_help" | grep -q -- "--gui" || { echo "cli.sh: --help missing --gui" >&2; exit 1; }
+echo "$out_help" | grep -q -- "--tui" || { echo "cli.sh: --help missing --tui" >&2; exit 1; }
 
 tmp="$(mktemp -d /tmp/knox-cli-XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT

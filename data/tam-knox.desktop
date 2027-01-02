@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=tam-knox
+GenericName=Git Workbench
+Comment=Inspect Git repositories, commit graphs, diffs, and files
+Exec=tam-knox --gui %F
+Icon=utilities-terminal
+Terminal=false
+StartupWMClass=org.tamlinux.Knox
+Type=Application
+Categories=Development;RevisionControl;
+Keywords=git;diff;commit;repository;branch;

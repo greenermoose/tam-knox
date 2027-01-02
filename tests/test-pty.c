@@ -113,10 +113,17 @@ static void start(const char *dir, const char *term, const char *option)
         setenv("TERM", term, 1);
         unsetenv("NO_COLOR");
         unsetenv("COLORTERM");
-        if (option)
+        unsetenv("TAM_UI");
+        if (strcmp(term, "linux") != 0) {
+            if (option)
+                execl(bin, bin, "--tui", option, dir, (char *)NULL);
+            else
+                execl(bin, bin, "--tui", dir, (char *)NULL);
+        } else if (option) {
             execl(bin, bin, option, dir, (char *)NULL);
-        else
+        } else {
             execl(bin, bin, dir, (char *)NULL);
+        }
         _exit(127);
     }
 }

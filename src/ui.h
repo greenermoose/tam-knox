@@ -61,11 +61,29 @@ typedef enum {
 } knox_ask_t;
 
 typedef struct {
+    void (*draw)(void *ctx);
+    void (*guide)(void *ctx);
+    void (*commands)(void *ctx);
+    int  (*prompt)(void *ctx, knox_ask_t ask, const char *label,
+                   const char *initial, const char *submit);
+    int  (*confirm)(void *ctx, const char *text, bool default_yes);
+    int  (*copy)(void *ctx, const char *text, size_t len);
+    int  (*edit_file)(void *ctx, const char *editor, const char *line,
+                      const char *path);
+    void (*pause)(void *ctx);
+    void (*redraw)(void *ctx);
+} knox_face_t;
+
+typedef struct {
     knox_options_t       opts;
-    tam_tty_t           *tty; /* NULL in tests */
-    tam_tui_t           *tui;
+    tam_tty_t           *tty; /* NULL in tests and window */
+    tam_tui_t           *tui; /* NULL in window */
     const tam_tui_actions_t *actions;
     bool                 running;
+    int                  screen_cols;
+    bool                 confirm_yes;
+    knox_face_t          face;
+    void                *face_data;
 
     knox_workspace_t     ws;
     size_t               active_repo;
@@ -121,6 +139,7 @@ typedef struct {
 void knox_app_init(knox_app_t *app, tam_tui_t *tui, tam_tty_t *tty,
                    const tam_tui_actions_t *actions, knox_options_t opts,
                    const char *workspace_dir);
+void knox_app_set_face(knox_app_t *app, knox_face_t face, void *face_data);
 void knox_app_free(knox_app_t *app);
 void app_say(knox_app_t *app, const char *fmt, ...)
     __attribute__((format(printf, 2, 3)));
@@ -180,13 +199,26 @@ const char *app_view(knox_app_t *app);
 void app_follow_changes(knox_app_t *app);
 
 /* draw.c */
+tam_tui_style_t knox_role_style_256(int role);
 void knox_ui_styles(tam_tui_t *tui);
 int knox_ui_draw(knox_app_t *app);
 /* Keys, hints and the menu's title for what has the focus. */
+const char *knox_ui_menu_title(const knox_app_t *app);
 void knox_ui_use(knox_app_t *app);
 void format_commit_date(int64_t ts, char *out, size_t cap);
 
 /* actions.c */
 void knox_ui_event(knox_app_t *app, const tam_tui_event_t *ev);
+void knox_ui_action(knox_app_t *app, const char *id);
+bool knox_ui_narrows(const knox_app_t *app);
+void knox_ui_narrow(knox_app_t *app, const char *text);
+void knox_ui_find_step(knox_app_t *app, const char *text, bool forward);
+void knox_ui_click_row(knox_app_t *app, knox_focus_t focus, knox_pane_t *pane,
+                       size_t row, bool allow_open);
+void knox_ui_scroll_list(knox_app_t *app, knox_focus_t focus, knox_pane_t *pane,
+                         long delta);
+void knox_ui_submit(knox_app_t *app, const char *text);
+void knox_ui_answer(knox_app_t *app, bool yes);
+void knox_ui_cancel_ask(knox_app_t *app);
 
 #endif

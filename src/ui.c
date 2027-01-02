@@ -229,7 +229,8 @@ static char file_badge(const knox_repo_t *repo, const char *abs_path)
 
 int app_new_pane_cols(const knox_app_t *app)
 {
-    int cols = tam_tui_screen(app->tui).cols - (app->sidebar_visible ? 40 : 0) - 2;
+    int total = app->tui ? tam_tui_screen(app->tui).cols : app->screen_cols;
+    int cols = (total > 0 ? total : 112) - (app->sidebar_visible ? 40 : 0) - 2;
     return cols < 40 ? 72 : cols;
 }
 
@@ -524,7 +525,99 @@ const char *app_view(knox_app_t *app)
     }
 }
 
+/* ---- Terminal face defaults ----------------------------------------- */
+
+static void term_draw(void *ctx)
+{
+    (void)knox_ui_draw(ctx);
+}
+
+static void term_guide(void *ctx)
+{
+    knox_app_t *app = ctx;
+    if (app->tui)
+        (void)tam_tui_help(app->tui);
+}
+
+static void term_commands(void *ctx)
+{
+    knox_app_t *app = ctx;
+    if (app->tui)
+        (void)tam_tui_menu(app->tui, true);
+}
+
+static int term_prompt(void *ctx, knox_ask_t ask, const char *label,
+                       const char *initial, const char *submit)
+{
+    (void)ask;
+    knox_app_t *app = ctx;
+    if (!app->tui)
+        return -1;
+    const tam_tui_prompt_options_t options = {
+        .label = label, .initial = initial, .submit = submit
+    };
+    return tam_tui_prompt(app->tui, &options);
+}
+
+static int term_confirm(void *ctx, const char *text, bool default_yes)
+{
+    knox_app_t *app = ctx;
+    return app->tui ? tam_tui_confirm(app->tui, text, default_yes) : -1;
+}
+
+static int term_copy(void *ctx, const char *text, size_t len)
+{
+    knox_app_t *app = ctx;
+    if (app->tty && tam_tty_osc52_copy(app->tty, text, len) < 0)
+        return -1;
+    return 0;
+}
+
+static int term_edit(void *ctx, const char *editor, const char *line,
+                     const char *path)
+{
+    knox_app_t *app = ctx;
+    if (!app->tui)
+        return -1;
+    (void)tam_tui_suspend(app->tui);
+    const char *argv[] = { editor, line, path, NULL };
+    int rc = tam_run_foreground(argv, NULL);
+    if (rc < 0 && errno == ENOENT && strcmp(editor, "tam-edit") != 0) {
+        argv[0] = "tam-edit";
+        rc = tam_run_foreground(argv, NULL);
+    }
+    int problem = errno;
+    (void)tam_tui_resume(app->tui);
+    errno = problem;
+    return rc;
+}
+
+static void term_pause(void *ctx)
+{
+    knox_app_t *app = ctx;
+    if (!app->tui || !app->tty)
+        return;
+    (void)tam_tui_suspend(app->tui);
+    (void)tam_tty_job_stop(app->tty); /* stops here until continued */
+    (void)tam_tui_resume(app->tui);
+}
+
+static void term_redraw(void *ctx)
+{
+    knox_app_t *app = ctx;
+    if (!app->tui)
+        return;
+    tam_tui_rect_t screen = tam_tui_screen(app->tui);
+    (void)tam_tui_resize(app->tui, screen.rows, screen.cols);
+}
+
 /* ---- Start and stop ------------------------------------------------- */
+
+void knox_app_set_face(knox_app_t *app, knox_face_t face, void *face_data)
+{
+    app->face = face;
+    app->face_data = face_data;
+}
 
 void knox_app_init(knox_app_t *app, tam_tui_t *tui, tam_tty_t *tty,
                    const tam_tui_actions_t *actions, knox_options_t opts,
@@ -537,8 +630,22 @@ void knox_app_init(knox_app_t *app, tam_tui_t *tui, tam_tty_t *tty,
         .actions = actions,
         .running = true,
         .sidebar_visible = true,
+        .screen_cols = tui ? tam_tui_screen(tui).cols : 112,
     };
-    knox_ui_styles(tui);
+    if (tui) {
+        knox_ui_styles(tui);
+        knox_app_set_face(app, (knox_face_t){
+            .draw = term_draw,
+            .guide = term_guide,
+            .commands = term_commands,
+            .prompt = term_prompt,
+            .confirm = term_confirm,
+            .copy = term_copy,
+            .edit_file = term_edit,
+            .pause = term_pause,
+            .redraw = term_redraw,
+        }, app);
+    }
     knox_workspace_init(&app->ws, workspace_dir);
     knox_discover_repos(&app->ws, 2);
     knox_explorer_init(&app->explorer, app->ws.root_path, false);

@@ -1,0 +1,50 @@
+W33 TAM-ATOM WINDOW, NB90 (1.5.0)
+
+Date: 2027-01-02
+AI harness: agy 1.6.7
+AI model: gemini-hydrogen-high
+Commits: pending commit on dev (Fred pushes)
+
+GUIDANCE
+
+  Fred: "/plan Do the next work slice for Tamlinux 0.9."
+  Fred: "[Approved] implementation_plan.md"
+
+DONE
+
+  - Decoupled knox_app_t and draw.c / draw_doc.c from direct tam_tui_t
+    and tam_tty_t calls via knox_face_t hooks, knox_paint_t,
+    knox_role_style_256, and hit-region recording (src/ui.{h,c},
+    src/draw.{h,c}, src/draw_doc.c, src/actions.c, src/git_actions.c).
+  - Added tam_ui_choose (--gui / --tui) face selection in src/main.c.
+  - Built the tam-atom graphical window (src/window.{h,c}) with standard
+    header (atom_win_header_add), clickable tab strip, shared atom_grid,
+    inline Yes/No confirmation bar preserving protected-branch defaults,
+    atom_find_bar (live narrowing + Next/Prev), Commands menu, Guide
+    (g / Ctrl+G / Meta+G), status bar, mouse/wheel/scrollbar support, and
+    live key reload.
+  - Added data/tam-knox.desktop and updated Makefile to pkg-config with
+    LIBTAM_PREFIX and ATOM_PREFIX support.
+  - Added tests/test-window.c (639 cross-face parity checks at 100% and
+    150% scales + window controls), tests/headless.sh (two scales + 0 idle
+    wakeups on headless tam-pane), tests/private_home.h, and updated
+    tests/test-pty.c and tests/cli.sh.
+  - Bumped VERSION to 1.5.0 and updated README, ROADMAP.md,
+    arch/overview.md, and keys/keybindings.md.
+
+CHECKED
+
+  - make test (test-graph, test-git, test-syntax-render, test-p3, test-ui,
+    test-window 639/639, test-pty, cli.sh, headless.sh).
+  - make sanitize (ASan + UBSan).
+  - tam-idol/tools/check-keys.lua, --binds check, idol-check,
+    tamlinux/tools/check-prefixes.lua --only tam-knox, and clean-copy
+    Grow build.
+
+FAILED
+
+  - Nothing.
+
+HANDOFF
+
+  - Ready for Fred's desktop/terminal/Go-menu trial (NB71 / NB90).

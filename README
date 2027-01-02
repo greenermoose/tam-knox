@@ -1,28 +1,35 @@
 TAM-KNOX - A MULTI-REPOSITORY GIT WORKBENCH AND FILE VIEWER
 
-tam-knox is a terminal multi-repository Git workbench and file viewer
-for Tamlinux. It discovers Git repositories inside a folder, shows
-their branch, dirty/clean state, changed files, and ahead/behind counts
-with fetch, pull, push and sync, draws a commit history graph with commit and
-diff inspection, provides a folder explorer with Git status badges, and
-views any file in raw syntax-colored mode or rendered Markdown, HTML,
-and Mermaid mode across tabs and split panes.
+tam-knox is a multi-repository Git workbench and file viewer for Tamlinux,
+running as text in a terminal or as a window on tam-atom from one command.
+It discovers Git repositories inside a folder, shows their branch,
+dirty/clean state, changed files, and ahead/behind counts with fetch, pull,
+push and sync, draws a commit history graph with commit and diff inspection,
+provides a folder explorer with Git status badges, and views any file in
+raw syntax-colored mode or rendered Markdown, HTML, and Mermaid mode across
+tabs and split panes.
 
-Follows the tam-idol 1.8.1 standard.
+Typed in tam-last on the desktop, it opens a window; pass --tui or set
+tam-knox = tui in ~/.config/tamlinux/interface.ini to stay in the terminal.
+In tam-balm, on the kernel console, over SSH, or with redirected I/O it
+runs as text or CLI output.
+
+Follows the tam-idol 1.18.0 standard.
 
 
 BUILD AND TRY
 
-  Needs a C17 compiler, Make, and libtam 0.64.0 or later
-  with libtam-render and libtam-tui.
-  LIBTAM_PREFIX defaults to $HOME/.local. The binary links libc and
-  the static libtam archive.
+  Needs a C17 compiler, Make, pkg-config, libtam 0.64.1 or later (with
+  libtam-render and libtam-tui), and tam-atom 0.6.41 or later.
+  LIBTAM_PREFIX and ATOM_PREFIX default to $HOME/.local. The binary links
+  libc and the static libtam and libatom archives.
 
     make
     make test
     make sanitize
     build/tam-knox
-    build/tam-knox ~/Code/tamlinux
+    build/tam-knox --tui ~/Code/tamlinux
+    build/tam-knox --gui ~/Code/tamlinux
     build/tam-knox --status ~/Code/tamlinux
     build/tam-knox --graph .
     build/tam-knox --ascii --no-color .
@@ -64,8 +71,10 @@ KEYS
 
 WHERE THINGS ARE
 
-  src/, include/   workbench TUI, Git engine, graph layout, explorer,
-                   syntax highlighter, and Markdown/HTML/Mermaid viewer
+  src/, include/   workbench core, terminal/window faces, Git engine, graph
+                   layout, explorer, syntax highlighter, and Markdown/HTML/Mermaid
+                   viewer
+  data/            tam-knox.desktop entry for graphical launchers
   tests/           graph layout, Git operations, syntax, PTY, and CLI tests
   arch/            how the workbench and graph algorithm work
   keys/            keybinding specification (tam-idol standard)

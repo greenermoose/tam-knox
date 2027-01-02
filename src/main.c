@@ -1,5 +1,6 @@
 #include "knox.h"
 
+#include <tam_ui.h>
 #include <tam_uni.h>
 #include <tam.h>
 #if TAM_VERSION_MAJOR == 0 && TAM_VERSION_MINOR < 64
@@ -18,11 +19,16 @@ static void print_usage(FILE *out)
         "Usage: tam-knox [options] [directory]\n"
         "\n"
         "Multi-repository Git workbench, commit graph, explorer, and file viewer.\n"
+        "Typed in tam-last, it opens a window. Use --tui for text in the terminal,\n"
+        "--gui for a window anywhere, or set tam-knox = tui in\n"
+        "~/.config/tamlinux/interface.ini.\n"
         "\n"
         "Options:\n"
         "  -s, --status        Print multi-repository status table and exit\n"
         "  -g, --graph [N]     Print commit graph for repository and exit\n"
         "  -a, --ascii         Use ASCII characters only\n"
+        "      --gui           Open a window\n"
+        "      --tui           Use the terminal interface\n"
         "      --binds         Print the keys in effect, tab-separated, and exit\n"
         "      --color         Force ANSI color output\n"
         "      --no-color      Disable ANSI color output\n"
@@ -38,6 +44,7 @@ int main(int argc, char **argv)
     size_t graph_limit = 30;
     int color_opt = 0; /* 0 = auto, 1 = always, -1 = never */
     bool force_ascii = false;
+    tam_ui_t ui_ask = TAM_UI_AUTO;
     const char *target_dir = ".";
 
     for (int i = 1; i < argc; i++) {
@@ -68,6 +75,8 @@ int main(int argc, char **argv)
             color_opt = 1;
         } else if (strcmp(arg, "--no-color") == 0 || strcmp(arg, "--color=never") == 0) {
             color_opt = -1;
+        } else if (tam_ui_option(arg, &ui_ask)) {
+            /* --gui or --tui recorded in ui_ask */
         } else if (strcmp(arg, "--") == 0) {
             if (i + 1 < argc)
                 target_dir = argv[++i];
@@ -108,6 +117,31 @@ int main(int argc, char **argv)
         return knox_print_status_table(target_dir, opts);
     if (mode_graph)
         return knox_print_repo_graph(target_dir, graph_limit, opts);
+
+    bool in_tty = isatty(STDIN_FILENO) != 0;
+    bool out_tty = isatty(STDOUT_FILENO) != 0;
+    const tam_ui_where_t where = {
+        .program = "tam-knox",
+        .ask = ui_ask,
+        .in_tty = in_tty,
+        .out_tty = out_tty,
+    };
+    char problem[256] = "";
+    tam_ui_t chosen = tam_ui_choose(&where, NULL, problem, sizeof(problem));
+    if (problem[0] != '\0')
+        fprintf(stderr, "tam-knox: %s\n", problem);
+
+    if (chosen == TAM_UI_GUI) {
+        char why[256] = "";
+        int rc = knox_window_run(target_dir, opts, why, sizeof(why));
+        if (rc != KNOX_WINDOW_NONE)
+            return rc == 0 ? 0 : 1;
+        if (!in_tty || !out_tty) {
+            fprintf(stderr, "tam-knox: cannot open a window: %s\n", why);
+            return 1;
+        }
+        fprintf(stderr, "tam-knox: no window: %s\n", why);
+    }
 
     return knox_run_workbench(target_dir, opts);
 }

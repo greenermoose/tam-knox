@@ -157,8 +157,8 @@ static void draw_side(knox_pen_t *row, int col, int width,
     pen.at.cols = width;
     pen.col = 0;
     if (changed && pen.forced < 0) {
-        tam_tui_fill(pen.app->tui, (tam_tui_rect_t){pen.at.row + pen.row,
-                     pen.at.col, 1, width}, role);
+        pen.paint->fill(pen.paint->ctx, (tam_tui_rect_t){pen.at.row + pen.row,
+                        pen.at.col, 1, width}, role);
         pen.forced = role;
     }
     if (lineno <= 0)
@@ -208,8 +208,9 @@ static void draw_side_by_side(knox_pen_t *pen, const knox_viewer_doc_t *doc,
             TAM_TUI_ROLE_BORDER);
 }
 
-static void draw_line(knox_pen_t *pen, const void *data, size_t index)
+static void draw_line(void *pen_ptr, const void *data, size_t index)
 {
+    knox_pen_t *pen = pen_ptr;
     const knox_viewer_doc_t *doc = data;
     const knox_wrap_row_t *wr = doc_wrapped(doc) ? &doc->wrap_rows[index] : NULL;
     size_t line = wr ? wr->logical_idx : index;
@@ -241,8 +242,8 @@ static void lay_out(knox_app_t *app, knox_pane_t *pane, int cols)
     doc->cursor_line = doc_line_of(doc, pane->list.current);
 }
 
-void draw_doc(knox_app_t *app, knox_pane_t *pane, tam_tui_rect_t area,
-              bool focused)
+tam_tui_rect_t draw_doc(knox_app_t *app, const knox_paint_t *paint,
+                        knox_pane_t *pane, tam_tui_rect_t area, bool focused)
 {
     knox_viewer_doc_t *doc = &pane->doc;
     lay_out(app, pane, area.cols > 2 ? area.cols - 2 : 1);
@@ -251,7 +252,7 @@ void draw_doc(knox_app_t *app, knox_pane_t *pane, tam_tui_rect_t area,
         ? (doc->side_by_side ? "Side-by-side diff" : "Unified diff")
         : (doc->render_mode ? "Rendered" : knox_syntax_lang_name(doc->lang));
     size_t lines = doc_lines(doc);
-    tam_tui_rect_t body = draw_header(app, area, focused,
+    tam_tui_rect_t body = draw_header(app, paint, area, focused,
         "%s%s | %s%s | Line %zu/%zu", pane->file_stale ? "[Stale] " : "",
         doc->breadcrumb ? doc->breadcrumb : doc->title ? doc->title : "File",
         mode, doc_wrapped(doc) ? ", wrapped" : "",
@@ -259,5 +260,6 @@ void draw_doc(knox_app_t *app, knox_pane_t *pane, tam_tui_rect_t area,
     const knox_rows_t rows = {
         .count = doc_rows(doc), .data = doc, .draw = draw_line
     };
-    draw_rows(app, body, &pane->list, &rows, focused);
+    draw_rows(app, paint, body, &pane->list, &rows, focused);
+    return body;
 }

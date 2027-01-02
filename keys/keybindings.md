@@ -95,9 +95,9 @@ repository with no changes has no stop at Changes.
 | `Ctrl+C` | copy the path, commit or branch |
 | `u`, `Ctrl+U`, `F5` | refresh the repositories, the graph, the explorer and open files |
 | `Ctrl+L` | redraw the screen |
-| `Ctrl+P` | pause; `fg` comes back |
+| `Ctrl+P` | pause in a terminal (`fg` comes back) |
 | `Ctrl+E` | commands |
-| `g`, `Ctrl+G` | help; in a prompt, where `g` is text, `Ctrl+G` |
+| `g`, `Ctrl+G` | help; in a prompt, where `g` is text, `Ctrl+G` (`Meta+G` in a window) |
 | `q`, `Ctrl+Q` | quit; in a prompt, `Ctrl+Q` |
 
 In a prompt the usual editing keys apply, such as `Ctrl+A`, `Ctrl+K`,

@@ -550,27 +550,27 @@ static void act_edit(knox_app_t *app)
         editor = getenv("EDITOR");
     if (!editor || !*editor)
         editor = "tam-edit";
-    (void)tam_tui_suspend(app->tui);
-    const char *argv[] = { editor, line, path, NULL };
-    int rc = tam_run_foreground(argv, NULL);
-    if (rc < 0 && errno == ENOENT) {
-        editor = argv[0] = "tam-edit";
-        rc = tam_run_foreground(argv, NULL);
+    if (!app->face.edit_file) {
+        app_fail(app, "Cannot start %s here", editor);
+        return;
     }
-    int problem = errno;
-    (void)tam_tui_resume(app->tui);
+    int rc = app->face.edit_file(app->face_data, editor, line, path);
     if (rc < 0) {
-        app_fail(app, "%s: %s", editor, strerror(problem));
+        app_fail(app, "%s: %s", editor, strerror(errno));
         return;
     }
 
-    knox_repo_t *repo = knox_workspace_find_repo_for_path(&app->ws, path);
-    if (repo)
-        knox_repo_refresh_status(repo);
-    app_git_changed(app);
-    if (pane)
-        (void)app_reload_file(app, pane);
-    app_say(app, "Returned from %s", editor);
+    if (app->tui) {
+        knox_repo_t *repo = knox_workspace_find_repo_for_path(&app->ws, path);
+        if (repo)
+            knox_repo_refresh_status(repo);
+        app_git_changed(app);
+        if (pane)
+            (void)app_reload_file(app, pane);
+        app_say(app, "Returned from %s", editor);
+    } else {
+        app_say(app, "Opened %s in %s", path, editor);
+    }
 }
 
 static void act_copy(knox_app_t *app)
@@ -598,7 +598,7 @@ static void act_copy(knox_app_t *app)
         return;
     }
     snprintf(app->clipboard, sizeof(app->clipboard), "%s", text);
-    if (app->tty && tam_tty_osc52_copy(app->tty, text, strlen(text)) < 0)
+    if (app->face.copy && app->face.copy(app->face_data, text, strlen(text)) < 0)
         app_fail(app, "Cannot copy: %s", strerror(errno));
     else
         app_say(app, "Copied %s", text);
@@ -760,21 +760,28 @@ static void act_cancel(knox_app_t *app)
 
 static void act_redraw(knox_app_t *app)
 {
-    tam_tui_rect_t screen = tam_tui_screen(app->tui);
-    (void)tam_tui_resize(app->tui, screen.rows, screen.cols);
+    if (app->face.redraw)
+        app->face.redraw(app->face_data);
 }
 
 static void act_pause(knox_app_t *app)
 {
-    if (!app->tty)
-        return;
-    (void)tam_tui_suspend(app->tui);
-    (void)tam_tty_job_stop(app->tty); /* stops here until continued */
-    (void)tam_tui_resume(app->tui);
+    if (app->face.pause)
+        app->face.pause(app->face_data);
 }
 
-static void act_help(knox_app_t *app)     { (void)tam_tui_help(app->tui); }
-static void act_commands(knox_app_t *app) { (void)tam_tui_menu(app->tui, true); }
+static void act_help(knox_app_t *app)
+{
+    if (app->face.guide)
+        app->face.guide(app->face_data);
+}
+
+static void act_commands(knox_app_t *app)
+{
+    if (app->face.commands)
+        app->face.commands(app->face_data);
+}
+
 static void act_quit(knox_app_t *app)     { app->running = false; }
 
 static const knox_action_t ACTIONS[] = {
@@ -854,10 +861,8 @@ static void run_action(knox_app_t *app, const char *id)
 void app_ask(knox_app_t *app, knox_ask_t ask, const char *label,
              const char *initial, const char *submit)
 {
-    const tam_tui_prompt_options_t options = {
-        .label = label, .initial = initial, .submit = submit
-    };
-    if (tam_tui_prompt(app->tui, &options) == 0)
+    if (app->face.prompt &&
+        app->face.prompt(app->face_data, ask, label, initial, submit) == 0)
         app->ask = ask;
     else
         app_fail(app, "Cannot ask: %s", strerror(errno));
@@ -952,6 +957,132 @@ void knox_ui_event(knox_app_t *app, const tam_tui_event_t *ev)
     default:
         break;
     }
+    if (app->running)
+        follow_lists(app);
+}
+
+void knox_ui_action(knox_app_t *app, const char *id)
+{
+    if (!id || !app->running)
+        return;
+    app->message[0] = '\0';
+    run_action(app, id);
+    if (app->running)
+        follow_lists(app);
+}
+
+bool knox_ui_narrows(const knox_app_t *app)
+{
+    return narrows(app);
+}
+
+void knox_ui_narrow(knox_app_t *app, const char *text)
+{
+    if (!narrows(app))
+        return;
+    narrow(app, text ? text : "");
+    follow_lists(app);
+}
+
+void knox_ui_find_step(knox_app_t *app, const char *text, bool forward)
+{
+    if (!narrows(app) && text && text[0])
+        snprintf(app->find_text, sizeof(app->find_text), "%.127s", text);
+    app->message[0] = '\0';
+    find(app, forward, true);
+    if (app->running)
+        follow_lists(app);
+}
+
+static tam_tui_list_t *list_for(knox_app_t *app, knox_focus_t focus,
+                                knox_pane_t *pane, size_t *count)
+{
+    knox_repo_t *repo = app_repo(app);
+    switch (focus) {
+    case FOCUS_REPOS:
+        *count = app->ws.count;
+        return &app->repos_list;
+    case FOCUS_CHANGES:
+        *count = repo ? repo->change_count : 0;
+        return &app->changes_list;
+    case FOCUS_EXPLORER:
+        *count = app->explorer.flat_count;
+        return &app->explorer_list;
+    case FOCUS_PICKER:
+        *count = app_picker_count(app);
+        return &app->picker_list;
+    default:
+        *count = pane ? app_pane_rows(app, pane) : 0;
+        return pane ? &pane->list : NULL;
+    }
+}
+
+void knox_ui_click_row(knox_app_t *app, knox_focus_t focus, knox_pane_t *pane,
+                       size_t row, bool allow_open)
+{
+    app->message[0] = '\0';
+    size_t count = 0;
+    tam_tui_list_t *list = list_for(app, focus, pane, &count);
+    bool was_focused = (app->focus == focus) &&
+                       (focus != FOCUS_MAIN || app_pane(app) == pane);
+    bool again = allow_open && was_focused && list && row < count &&
+                 list->current == row;
+    app->focus = focus;
+    if (focus == FOCUS_MAIN && pane) {
+        knox_tab_t *tab = app_tab(app);
+        if (tab)
+            tab->active_pane = pane;
+    }
+    if (list && row < count)
+        tam_tui_list_set(list, count, row);
+    if (again)
+        run_action(app, "open");
+    if (app->running)
+        follow_lists(app);
+}
+
+void knox_ui_scroll_list(knox_app_t *app, knox_focus_t focus, knox_pane_t *pane,
+                         long delta)
+{
+    size_t count = 0;
+    tam_tui_list_t *list = list_for(app, focus, pane, &count);
+    if (list && count > 0)
+        tam_tui_list_scroll(list, count, delta);
+    if (app->running)
+        follow_lists(app);
+}
+
+void knox_ui_submit(knox_app_t *app, const char *text)
+{
+    knox_ask_t ask = app->ask;
+    app->ask = ASK_NONE;
+    app->message[0] = '\0';
+    if (ask == ASK_FIND)
+        submit_find(app, text ? text : "");
+    else
+        git_submit(app, ask, text ? text : "");
+    if (app->running)
+        follow_lists(app);
+}
+
+void knox_ui_answer(knox_app_t *app, bool yes)
+{
+    knox_ask_t ask = app->ask;
+    app->ask = ASK_NONE;
+    app->message[0] = '\0';
+    git_answer(app, ask, yes);
+    if (app->running)
+        follow_lists(app);
+}
+
+void knox_ui_cancel_ask(knox_app_t *app)
+{
+    knox_ask_t ask = app->ask;
+    app->ask = ASK_NONE;
+    if (ask == ASK_FIND)
+        cancel_find(app);
+    else if (ask != ASK_NONE)
+        git_answer(app, ask, false);
     if (app->running)
         follow_lists(app);
 }

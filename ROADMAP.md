@@ -3,8 +3,8 @@
 `tam-knox` is Tamlinux's terminal multi-repository Git workbench and file
 viewer, written in C17 on top of `libtam`.
 
-- **Current version:** `1.4.0` (branch `dev`)
-- **Progress:** PH01 to PH03 done; PH04 and PH05 built, not accepted
+- **Current version:** `1.5.0` (branch `dev`)
+- **Progress:** PH01 to PH03 done; PH04, PH05, and PH06 built, not accepted
 - **Versioning:** Semantic versioning; minor adds features or capabilities,
   patch fixes defects or refines UI and bindings.
 
@@ -17,6 +17,7 @@ viewer, written in C17 on top of `libtam`.
 | **PH03** | 0.3.0–1.1.10 | File filtering, batch fetch, user keymaps, v1.0 completion, libtam integration, and UX polish | [P03-filter-batch-fetch-and-keymap.md](plans/P03-filter-batch-fetch-and-keymap.md) | 1.1.10 in Develop |
 | **PH04** | 1.2.0 | One key for each action, on the shared terminal interface | [P04-key-layout.md](plans/P04-key-layout.md) | Built, not accepted |
 | **PH05** | 1.3.0 | Changes unfolds and previews the chosen file | [P05-changes-preview.md](plans/P05-changes-preview.md) | Built, not accepted |
+| **PH06** | 1.5.0 | Graphical window on `tam-atom` from one command (`NB90`) | — | Built, not accepted |
 
 ## Phases and milestones
 
@@ -80,6 +81,12 @@ viewer, written in C17 on top of `libtam`.
 | Version | Milestone | Status |
 | --- | --- | --- |
 | **1.3.0** | Changes unfolds when it has the keys, and a tab shows the chosen file | Built 2026-12-28, not accepted |
+
+### Phase PH06: Graphical window (`1.5.0`)
+
+| Version | Milestone | Status |
+| --- | --- | --- |
+| **1.5.0** | `tam-atom` graphical window (`src/window.c`), `tam_ui_choose` (`--gui` / `--tui`), desktop entry, and cross-face parity tests (NB90) | Built 2027-01-02, not accepted |
 
 ## How a milestone is done
 

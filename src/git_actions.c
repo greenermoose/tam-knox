@@ -8,7 +8,8 @@
 static void progress(knox_app_t *app, const char *verb, const knox_repo_t *repo)
 {
     app_say(app, "%s %s (%s)...", verb, repo->name, repo->branch ? repo->branch : "?");
-    (void)knox_ui_draw(app);
+    if (app->face.draw)
+        app->face.draw(app->face_data);
 }
 
 /* The repository, or NULL with the reason on the status line. */
@@ -117,7 +118,8 @@ static void fetch_progress(size_t index, size_t total, const knox_repo_t *repo,
 {
     knox_app_t *app = user;
     app_say(app, "Fetching [%zu/%zu] %s...", index + 1, total, repo->name);
-    (void)knox_ui_draw(app);
+    if (app->face.draw)
+        app->face.draw(app->face_data);
 }
 
 static void act_fetch_all(knox_app_t *app)
@@ -175,7 +177,9 @@ static void ask_push(knox_app_t *app, bool sync)
         snprintf(text, sizeof(text), "Push %d commit(s) of %.60s to %.60s?",
                  repo->ahead, repo->name, to);
     app->ask_protected = protected_branch != NULL;
-    if (tam_tui_confirm(app->tui, text, app->ask_protected) == 0)
+    app->confirm_yes = app->ask_protected;
+    if (app->face.confirm &&
+        app->face.confirm(app->face_data, text, app->ask_protected) == 0)
         app->ask = ASK_PUSH;
 }
 
@@ -308,7 +312,9 @@ static void act_drop_stash(knox_app_t *app)
     char text[512];
     snprintf(text, sizeof(text), "Drop %s (%.120s) for good?", s->ref,
              s->message ? s->message : "");
-    if (tam_tui_confirm(app->tui, text, false) == 0)
+    app->confirm_yes = false;
+    if (app->face.confirm &&
+        app->face.confirm(app->face_data, text, false) == 0)
         app->ask = ASK_DROP_STASH;
 }
 

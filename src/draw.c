@@ -6,31 +6,66 @@
 
 /* ---- Colors --------------------------------------------------------- */
 
+tam_tui_style_t knox_role_style_256(int role)
+{
+    enum { B = TAM_TUI_BOLD, U = TAM_TUI_UNDERLINE, R = TAM_TUI_REVERSE };
+    switch (role) {
+    case TAM_TUI_ROLE_DIM:     return (tam_tui_style_t){ 245, -1, 0 };
+    case TAM_TUI_ROLE_TITLE:   return (tam_tui_style_t){ -1, -1, B };
+    case TAM_TUI_ROLE_CURRENT: return (tam_tui_style_t){ -1, -1, R };
+    case TAM_TUI_ROLE_MARKED:  return (tam_tui_style_t){ 220, -1, 0 };
+    case TAM_TUI_ROLE_ACCENT:  return (tam_tui_style_t){ 75, -1, 0 };
+    case TAM_TUI_ROLE_WARNING: return (tam_tui_style_t){ 214, -1, B };
+    case TAM_TUI_ROLE_ERROR:   return (tam_tui_style_t){ 203, -1, B };
+    case TAM_TUI_ROLE_MATCH:   return (tam_tui_style_t){ 16, 220, 0 };
+    case TAM_TUI_ROLE_BORDER:  return (tam_tui_style_t){ 240, -1, 0 };
+    case TAM_TUI_ROLE_TEXT:
+    case TAM_TUI_ROLE_STATUS:  return (tam_tui_style_t){ -1, -1, 0 };
+    case ROLE_CYAN:            return (tam_tui_style_t){ 6, -1, B };
+    case ROLE_MAGENTA:         return (tam_tui_style_t){ 5, -1, B };
+    case ROLE_GREEN:           return (tam_tui_style_t){ 2, -1, B };
+    case ROLE_YELLOW:          return (tam_tui_style_t){ 3, -1, B };
+    case ROLE_BLUE:            return (tam_tui_style_t){ 4, -1, B };
+    case ROLE_RED:             return (tam_tui_style_t){ 1, -1, B };
+    case ROLE_STRING:          return (tam_tui_style_t){ 2, -1, 0 };
+    case ROLE_ADDED:           return (tam_tui_style_t){ 157, 22, 0 };
+    case ROLE_DELETED:         return (tam_tui_style_t){ 217, 52, 0 };
+    case ROLE_HUNK:            return (tam_tui_style_t){ 81, 236, B };
+    case ROLE_H1:              return (tam_tui_style_t){ 6, -1, B | U };
+    case ROLE_BOLD:            return (tam_tui_style_t){ -1, -1, B };
+    case ROLE_LINK:            return (tam_tui_style_t){ 4, -1, U };
+    case ROLE_HEADER:          return (tam_tui_style_t){ 253, 235, B };
+    case ROLE_HEADER_ON:       return (tam_tui_style_t){ 231, 24, B };
+    default:                   return (tam_tui_style_t){ -1, -1, 0 };
+    }
+}
+
 void knox_ui_styles(tam_tui_t *tui)
 {
     enum { B = TAM_TUI_BOLD, U = TAM_TUI_UNDERLINE, R = TAM_TUI_REVERSE };
     static const struct {
         int role;
-        tam_tui_style_t many, eight, none;
+        tam_tui_style_t eight, none;
     } STYLES[] = {
-        { ROLE_CYAN,      { 6, -1, B },     { 6, -1, B },      { -1, -1, 0 } },
-        { ROLE_MAGENTA,   { 5, -1, B },     { 5, -1, B },      { -1, -1, 0 } },
-        { ROLE_GREEN,     { 2, -1, B },     { 2, -1, B },      { -1, -1, 0 } },
-        { ROLE_YELLOW,    { 3, -1, B },     { 3, -1, B },      { -1, -1, 0 } },
-        { ROLE_BLUE,      { 4, -1, B },     { 4, -1, B },      { -1, -1, 0 } },
-        { ROLE_RED,       { 1, -1, B },     { 1, -1, B },      { -1, -1, 0 } },
-        { ROLE_STRING,    { 2, -1, 0 },     { 2, -1, 0 },      { -1, -1, 0 } },
-        { ROLE_ADDED,     { 157, 22, 0 },   { 2, -1, B },      { -1, -1, 0 } },
-        { ROLE_DELETED,   { 217, 52, 0 },   { 1, -1, B },      { -1, -1, 0 } },
-        { ROLE_HUNK,      { 81, 236, B },   { 6, -1, B },      { -1, -1, B } },
-        { ROLE_H1,        { 6, -1, B | U }, { 6, -1, B | U },  { -1, -1, B | U } },
-        { ROLE_BOLD,      { -1, -1, B },    { -1, -1, B },     { -1, -1, B } },
-        { ROLE_LINK,      { 4, -1, U },     { 4, -1, U },      { -1, -1, U } },
-        { ROLE_HEADER,    { 253, 235, B },  { -1, -1, B | U }, { -1, -1, U } },
-        { ROLE_HEADER_ON, { 231, 24, B },   { 7, 4, B },       { -1, -1, B | R } },
+        { ROLE_CYAN,      { 6, -1, B },      { -1, -1, 0 } },
+        { ROLE_MAGENTA,   { 5, -1, B },      { -1, -1, 0 } },
+        { ROLE_GREEN,     { 2, -1, B },      { -1, -1, 0 } },
+        { ROLE_YELLOW,    { 3, -1, B },      { -1, -1, 0 } },
+        { ROLE_BLUE,      { 4, -1, B },      { -1, -1, 0 } },
+        { ROLE_RED,       { 1, -1, B },      { -1, -1, 0 } },
+        { ROLE_STRING,    { 2, -1, 0 },      { -1, -1, 0 } },
+        { ROLE_ADDED,     { 2, -1, B },      { -1, -1, 0 } },
+        { ROLE_DELETED,   { 1, -1, B },      { -1, -1, 0 } },
+        { ROLE_HUNK,      { 6, -1, B },      { -1, -1, B } },
+        { ROLE_H1,        { 6, -1, B | U },  { -1, -1, B | U } },
+        { ROLE_BOLD,      { -1, -1, B },     { -1, -1, B } },
+        { ROLE_LINK,      { 4, -1, U },      { -1, -1, U } },
+        { ROLE_HEADER,    { -1, -1, B | U }, { -1, -1, U } },
+        { ROLE_HEADER_ON, { 7, 4, B },       { -1, -1, B | R } },
     };
     for (size_t i = 0; i < sizeof(STYLES) / sizeof(STYLES[0]); i++) {
-        (void)tam_tui_style(tui, TAM_TUI_COLORS_256, STYLES[i].role, STYLES[i].many);
+        (void)tam_tui_style(tui, TAM_TUI_COLORS_256, STYLES[i].role,
+                            knox_role_style_256(STYLES[i].role));
         (void)tam_tui_style(tui, TAM_TUI_COLORS_8, STYLES[i].role, STYLES[i].eight);
         (void)tam_tui_style(tui, TAM_TUI_COLORS_NONE, STYLES[i].role, STYLES[i].none);
     }
@@ -54,13 +89,15 @@ void pen_put(knox_pen_t *pen, const char *text, size_t len, int role)
         len = strlen(text);
     if (pen->forced >= 0)
         role = pen->forced;
-    int used = tam_tui_put(pen->app->tui, pen->at, pen->row, pen->col, text, len, role);
+    int used = pen->paint->put(pen->paint->ctx, pen->at, pen->row, pen->col,
+                               text, len, role);
     if (tam_uni_str_width(text, len) <= room) {
         pen->col += used;
         return;
     }
-    tam_tui_put(pen->app->tui, pen->at, pen->row, pen->at.cols - 1,
-                pen->app->opts.ascii_text ? "~" : "\xe2\x80\xa6", TAM_TUI_NUL, role);
+    pen->paint->put(pen->paint->ctx, pen->at, pen->row, pen->at.cols - 1,
+                    pen->app->opts.ascii_text ? "~" : "\xe2\x80\xa6",
+                    TAM_TUI_NUL, role);
     pen->col = pen->at.cols;
 }
 
@@ -83,7 +120,8 @@ void pen_field(knox_pen_t *pen, int width, const char *text, int role)
     pen->col += width;
 }
 
-tam_tui_rect_t draw_header(knox_app_t *app, tam_tui_rect_t area, bool focused,
+tam_tui_rect_t draw_header(knox_app_t *app, const knox_paint_t *paint,
+                           tam_tui_rect_t area, bool focused,
                            const char *fmt, ...)
 {
     if (area.rows <= 0 || area.cols <= 0)
@@ -94,48 +132,30 @@ tam_tui_rect_t draw_header(knox_app_t *app, tam_tui_rect_t area, bool focused,
     va_start(ap, fmt);
     vsnprintf(text, sizeof(text), fmt, ap);
     va_end(ap);
-    tam_tui_fill(app->tui, (tam_tui_rect_t){area.row, area.col, 1, area.cols}, role);
-    knox_pen_t pen = { .app = app, .at = area, .col = 1, .forced = role };
+    paint->fill(paint->ctx, (tam_tui_rect_t){area.row, area.col, 1, area.cols}, role);
+    knox_pen_t pen = {
+        .app = app, .paint = paint, .at = area, .col = 1, .forced = role
+    };
     pen_put(&pen, text, TAM_TUI_NUL, role);
     return (tam_tui_rect_t){area.row + 1, area.col, area.rows - 1, area.cols};
 }
 
-typedef struct {
-    knox_app_t        *app;
-    const knox_rows_t *rows;
-} model_t;
-
-static size_t model_count(void *ctx)
-{
-    return ((const model_t *)ctx)->rows->count;
-}
-
-static void model_row(void *ctx, size_t index, tam_tui_row_t *out)
-{
-    const model_t *m = ctx;
-    if (m->rows->row)
-        m->rows->row(m->app, m->rows->data, index, out);
-}
-
-void draw_rows(knox_app_t *app, tam_tui_rect_t area, tam_tui_list_t *list,
+void draw_rows(knox_app_t *app, const knox_paint_t *paint,
+               tam_tui_rect_t area, tam_tui_list_t *list,
                const knox_rows_t *rows, bool focused)
 {
     if (area.rows <= 0 || area.cols <= 0)
         return;
-    /* The library draws the signs and takes the clicks. */
-    model_t m = { app, rows };
-    const tam_tui_list_model_t model = {
-        .count = model_count, .row = model_row, .ctx = &m
-    };
-    tam_tui_list_draw(app->tui, area, list, &model, focused);
+    paint->list_draw(app, paint->ctx, area, list, rows, focused);
     for (int y = 0; y < area.rows; y++) {
         size_t index = list->top + (size_t)y;
         if (index >= rows->count)
             break;
         tam_tui_row_t row = {0};
-        model_row(&m, index, &row);
+        if (rows->row)
+            rows->row(app, rows->data, index, &row);
         knox_pen_t pen = {
-            .app = app, .at = area, .row = y,
+            .app = app, .paint = paint, .at = area, .row = y,
             .col = 2 + row.depth * 2 + (row.branch != TAM_TUI_NOT_A_TREE ? 2 : 0),
             .forced = focused && index == list->current ? TAM_TUI_ROLE_CURRENT :
                       row.marked ? TAM_TUI_ROLE_MARKED : -1
@@ -144,15 +164,33 @@ void draw_rows(knox_app_t *app, tam_tui_rect_t area, tam_tui_list_t *list,
     }
 }
 
-static void draw_note(knox_app_t *app, tam_tui_rect_t area, const char *text)
+static void draw_note(const knox_paint_t *paint, tam_tui_rect_t area,
+                      const char *text)
 {
-    tam_tui_put(app->tui, area, 0, 2, text, TAM_TUI_NUL, TAM_TUI_ROLE_DIM);
+    paint->put(paint->ctx, area, 0, 2, text, TAM_TUI_NUL, TAM_TUI_ROLE_DIM);
+}
+
+static void record_hit(knox_paint_t *paint, knox_focus_t focus, knox_pane_t *pane,
+                       tam_tui_list_t *list, size_t count,
+                       tam_tui_rect_t area, tam_tui_rect_t body)
+{
+    if (!paint->hits || paint->hit_count >= paint->hit_cap)
+        return;
+    paint->hits[paint->hit_count++] = (knox_hit_t){
+        .focus = focus,
+        .pane = pane,
+        .list = list,
+        .count = count,
+        .area = area,
+        .body = body,
+    };
 }
 
 /* ---- Sidebar -------------------------------------------------------- */
 
-static void draw_repo(knox_pen_t *pen, const void *data, size_t index)
+static void draw_repo(void *pen_ptr, const void *data, size_t index)
 {
+    knox_pen_t *pen = pen_ptr;
     const knox_repo_t *repo = &pen->app->ws.repos[index];
     pen_field(pen, *(const int *)data, repo->name, TAM_TUI_ROLE_TEXT);
     pen->col++;
@@ -173,8 +211,9 @@ static void change_row(knox_app_t *app, const void *data, size_t index,
     out->marked = app_is_marked(app, repo->changes[index].path);
 }
 
-static void draw_change(knox_pen_t *pen, const void *data, size_t index)
+static void draw_change(void *pen_ptr, const void *data, size_t index)
 {
+    knox_pen_t *pen = pen_ptr;
     const knox_repo_t *repo = data;
     const knox_file_change_t *c = &repo->changes[index];
     char status = (char)(c->worktree_status != KNOX_CHANGE_NONE
@@ -199,13 +238,14 @@ static int repos_rows(int rows, size_t count)
     return want > most ? most : want;
 }
 
-static void draw_source_control(knox_app_t *app, tam_tui_rect_t area)
+static void draw_source_control(knox_app_t *app, knox_paint_t *paint,
+                                tam_tui_rect_t area)
 {
     /* Folded, the header and the current repository are left. */
     int top = app->changes_open && area.rows > 4
               ? 2 : repos_rows(area.rows, app->ws.count);
-    tam_tui_rect_t repos = {area.row, area.col, top, area.cols};
-    tam_tui_rect_t changes = {area.row + top, area.col, area.rows - top, area.cols};
+    tam_tui_rect_t repos_full = {area.row, area.col, top, area.cols};
+    tam_tui_rect_t changes_full = {area.row + top, area.col, area.rows - top, area.cols};
 
     int name_cols = 14;
     for (size_t i = 0; i < app->ws.count; i++) {
@@ -216,13 +256,16 @@ static void draw_source_control(knox_app_t *app, tam_tui_rect_t area)
     if (name_cols > area.cols - 14)
         name_cols = area.cols - 14 < 8 ? 8 : area.cols - 14;
     bool focused = app->focus == FOCUS_REPOS;
-    repos = draw_header(app, repos, focused, "REPOSITORIES (%zu)", app->ws.count);
+    tam_tui_rect_t repos = draw_header(app, paint, repos_full, focused,
+                                       "REPOSITORIES (%zu)", app->ws.count);
     const knox_rows_t repo_rows = {
         .count = app->ws.count, .data = &name_cols, .draw = draw_repo
     };
-    draw_rows(app, repos, &app->repos_list, &repo_rows, focused);
+    draw_rows(app, paint, repos, &app->repos_list, &repo_rows, focused);
+    record_hit(paint, FOCUS_REPOS, NULL, &app->repos_list, app->ws.count,
+               repos_full, repos);
     if (app->ws.count == 0)
-        draw_note(app, repos, "(no Git repositories here)");
+        draw_note(paint, repos, "(no Git repositories here)");
 
     const knox_repo_t *repo = app_repo(app);
     const knox_rows_t change_rows = {
@@ -230,16 +273,21 @@ static void draw_source_control(knox_app_t *app, tam_tui_rect_t area)
         .row = change_row, .draw = draw_change
     };
     focused = app->focus == FOCUS_CHANGES;
+    tam_tui_rect_t changes;
     if (app->mark_count > 0)
-        changes = draw_header(app, changes, focused, "CHANGES: %s (%zu, %zu marked)",
+        changes = draw_header(app, paint, changes_full, focused,
+                              "CHANGES: %s (%zu, %zu marked)",
                               repo ? repo->name : "-", change_rows.count,
                               app->mark_count);
     else
-        changes = draw_header(app, changes, focused, "CHANGES: %s (%zu)",
+        changes = draw_header(app, paint, changes_full, focused,
+                              "CHANGES: %s (%zu)",
                               repo ? repo->name : "-", change_rows.count);
-    draw_rows(app, changes, &app->changes_list, &change_rows, focused);
+    draw_rows(app, paint, changes, &app->changes_list, &change_rows, focused);
+    record_hit(paint, FOCUS_CHANGES, NULL, &app->changes_list, change_rows.count,
+               changes_full, changes);
     if (repo && change_rows.count == 0)
-        draw_note(app, changes, "(working tree clean)");
+        draw_note(paint, changes, "(working tree clean)");
 }
 
 static void node_row(knox_app_t *app, const void *data, size_t index,
@@ -252,8 +300,9 @@ static void node_row(knox_app_t *app, const void *data, size_t index,
                   n->expanded ? TAM_TUI_BRANCH_OPEN : TAM_TUI_BRANCH_CLOSED;
 }
 
-static void draw_node(knox_pen_t *pen, const void *data, size_t index)
+static void draw_node(void *pen_ptr, const void *data, size_t index)
 {
+    knox_pen_t *pen = pen_ptr;
     (void)data;
     const knox_tree_node_t *n = pen->app->explorer.flat[index];
     pen_printf(pen, n->is_dir ? ROLE_CYAN : TAM_TUI_ROLE_TEXT, "%s%s", n->name,
@@ -264,17 +313,20 @@ static void draw_node(knox_pen_t *pen, const void *data, size_t index)
         pen_put(pen, " *", 2, ROLE_YELLOW);
 }
 
-static void draw_explorer(knox_app_t *app, tam_tui_rect_t area)
+static void draw_explorer(knox_app_t *app, knox_paint_t *paint,
+                          tam_tui_rect_t area)
 {
+    tam_tui_rect_t full = area;
     bool focused = app->focus == FOCUS_EXPLORER;
     size_t count = app->explorer.flat_count;
     if (app->explorer.filter[0])
-        area = draw_header(app, area, focused, "EXPLORER: find \"%s\" (%zu)",
+        area = draw_header(app, paint, area, focused, "EXPLORER: find \"%s\" (%zu)",
                            app->explorer.filter, count > 0 ? count - 1 : 0);
     else
-        area = draw_header(app, area, focused, "EXPLORER (%zu)", count);
+        area = draw_header(app, paint, area, focused, "EXPLORER (%zu)", count);
     const knox_rows_t rows = { .count = count, .row = node_row, .draw = draw_node };
-    draw_rows(app, area, &app->explorer_list, &rows, focused);
+    draw_rows(app, paint, area, &app->explorer_list, &rows, focused);
+    record_hit(paint, FOCUS_EXPLORER, NULL, &app->explorer_list, count, full, area);
 }
 
 /* ---- Graph and commit ----------------------------------------------- */
@@ -304,8 +356,9 @@ static int lane_role(const knox_graph_cell_t *cell)
     return cell->is_uncommitted ? TAM_TUI_ROLE_DIM : ROLES[cell->colour % 6];
 }
 
-static void draw_commit_row(knox_pen_t *pen, const void *data, size_t index)
+static void draw_commit_row(void *pen_ptr, const void *data, size_t index)
 {
+    knox_pen_t *pen = pen_ptr;
     const knox_repo_t *repo = data;
     const knox_graph_t *g = &pen->app->graph;
     const knox_commit_t *c = &g->commits[index];
@@ -342,21 +395,26 @@ static void draw_commit_row(knox_pen_t *pen, const void *data, size_t index)
             c->is_head ? ROLE_BOLD : TAM_TUI_ROLE_TEXT);
 }
 
-static void draw_graph(knox_app_t *app, knox_pane_t *pane, tam_tui_rect_t area,
-                       bool focused)
+static void draw_graph(knox_app_t *app, knox_paint_t *paint, knox_pane_t *pane,
+                       tam_tui_rect_t area, bool focused)
 {
+    tam_tui_rect_t full = area;
     if (app->ws.count == 0) {
-        draw_note(app, area, "No Git repositories here.");
+        draw_note(paint, area, "No Git repositories here.");
+        record_hit(paint, FOCUS_MAIN, pane, &pane->list, 0, full, (tam_tui_rect_t){0});
         return;
     }
     size_t count = app_pane_rows(app, pane);
     const knox_repo_t *repo = &app->ws.repos[pane->repo_idx];
-    area = draw_header(app, area, focused, "Git Graph | %s (%s) | %s | %zu commits",
+    area = draw_header(app, paint, area, focused,
+                       "Git Graph | %s (%s) | %s | %zu commits",
                        repo->name, repo->branch ? repo->branch : "?",
                        pane->graph_all_branches ? "all branches" : "this branch",
                        count);
     if (area.rows > 1) {
-        knox_pen_t pen = { .app = app, .at = area, .col = 2, .forced = -1 };
+        knox_pen_t pen = {
+            .app = app, .paint = paint, .at = area, .col = 2, .forced = -1
+        };
         int desc = area.cols >= WIDE_COLS
                    ? area.cols - DATE_COLS - AUTHOR_COLS - HASH_COLS - 4 : area.cols;
         pen_field(&pen, desc, "Graph and description", TAM_TUI_ROLE_DIM);
@@ -369,11 +427,13 @@ static void draw_graph(knox_app_t *app, knox_pane_t *pane, tam_tui_rect_t area,
         area.rows--;
     }
     const knox_rows_t rows = { .count = count, .data = repo, .draw = draw_commit_row };
-    draw_rows(app, area, &pane->list, &rows, focused);
+    draw_rows(app, paint, area, &pane->list, &rows, focused);
+    record_hit(paint, FOCUS_MAIN, pane, &pane->list, count, full, area);
 }
 
-static void draw_file(knox_pen_t *pen, const void *data, size_t index)
+static void draw_file(void *pen_ptr, const void *data, size_t index)
 {
+    knox_pen_t *pen = pen_ptr;
     const knox_file_change_t *c = &((const knox_commit_details_t *)data)->files[index];
     char status = (char)(c->index_status != KNOX_CHANGE_NONE
                          ? c->index_status : c->worktree_status);
@@ -387,17 +447,21 @@ static void draw_file(knox_pen_t *pen, const void *data, size_t index)
     }
 }
 
-static void draw_commit(knox_app_t *app, knox_pane_t *pane, tam_tui_rect_t area,
-                        bool focused)
+static void draw_commit(knox_app_t *app, knox_paint_t *paint, knox_pane_t *pane,
+                        tam_tui_rect_t area, bool focused)
 {
+    tam_tui_rect_t full = area;
     size_t count = app_pane_rows(app, pane);
     const knox_commit_details_t *d = &app->details;
-    area = draw_header(app, area, focused, "Commit Details: %.8s (%s) | %zu files",
+    area = draw_header(app, paint, area, focused,
+                       "Commit Details: %.8s (%s) | %zu files",
                        d->hash, app->ws.repos[pane->repo_idx].name, count);
     if (area.rows > 2) {
         char date[32];
         format_commit_date(d->author_date, date, sizeof(date));
-        knox_pen_t pen = { .app = app, .at = area, .col = 2, .forced = -1 };
+        knox_pen_t pen = {
+            .app = app, .paint = paint, .at = area, .col = 2, .forced = -1
+        };
         pen_printf(&pen, TAM_TUI_ROLE_DIM, "%s <%s>, %s", d->author ? d->author : "",
                    d->author_email ? d->author_email : "", date);
         pen.row = 1;
@@ -408,13 +472,15 @@ static void draw_commit(knox_app_t *app, knox_pane_t *pane, tam_tui_rect_t area,
         area.rows -= 2;
     }
     const knox_rows_t rows = { .count = count, .data = d, .draw = draw_file };
-    draw_rows(app, area, &pane->list, &rows, focused);
+    draw_rows(app, paint, area, &pane->list, &rows, focused);
+    record_hit(paint, FOCUS_MAIN, pane, &pane->list, count, full, area);
 }
 
 /* ---- Branches and stashes ------------------------------------------- */
 
-static void draw_branch(knox_pen_t *pen, const void *data, size_t index)
+static void draw_branch(void *pen_ptr, const void *data, size_t index)
 {
+    knox_pen_t *pen = pen_ptr;
     (void)data;
     const knox_branch_info_t *b = app_branch(pen->app, index);
     if (!b)
@@ -427,8 +493,9 @@ static void draw_branch(knox_pen_t *pen, const void *data, size_t index)
     pen_put(pen, b->subject, TAM_TUI_NUL, TAM_TUI_ROLE_TEXT);
 }
 
-static void draw_stash(knox_pen_t *pen, const void *data, size_t index)
+static void draw_stash(void *pen_ptr, const void *data, size_t index)
 {
+    knox_pen_t *pen = pen_ptr;
     (void)data;
     const knox_stash_entry_t *s = &pen->app->stashes[index];
     char date[32];
@@ -441,42 +508,52 @@ static void draw_stash(knox_pen_t *pen, const void *data, size_t index)
     pen_put(pen, s->message, TAM_TUI_NUL, TAM_TUI_ROLE_TEXT);
 }
 
-static void draw_picker(knox_app_t *app, tam_tui_rect_t area)
+static void draw_picker(knox_app_t *app, knox_paint_t *paint, tam_tui_rect_t area)
 {
+    tam_tui_rect_t full = area;
     const knox_repo_t *repo = app_repo(app);
     const char *name = repo ? repo->name : "-";
     bool focused = app->focus == FOCUS_PICKER;
     knox_rows_t rows = { .count = app_picker_count(app) };
     if (app->picker == PICKER_STASHES) {
         rows.draw = draw_stash;
-        area = draw_header(app, area, focused, "Stashes: %s (%zu)", name, rows.count);
+        area = draw_header(app, paint, area, focused, "Stashes: %s (%zu)",
+                           name, rows.count);
     } else {
         rows.draw = draw_branch;
         if (app->branch_filter[0])
-            area = draw_header(app, area, focused, "Branches: %s, find \"%s\" (%zu)",
+            area = draw_header(app, paint, area, focused,
+                               "Branches: %s, find \"%s\" (%zu)",
                                name, app->branch_filter, rows.count);
         else
-            area = draw_header(app, area, focused, "Branches: %s (%zu)", name, rows.count);
+            area = draw_header(app, paint, area, focused, "Branches: %s (%zu)",
+                               name, rows.count);
     }
-    draw_rows(app, area, &app->picker_list, &rows, focused);
+    draw_rows(app, paint, area, &app->picker_list, &rows, focused);
+    record_hit(paint, FOCUS_PICKER, NULL, &app->picker_list, rows.count,
+               full, area);
     if (rows.count == 0)
-        draw_note(app, area, app->picker == PICKER_STASHES ? "(no stashes)"
-                                                           : "(no branch matches)");
+        draw_note(paint, area, app->picker == PICKER_STASHES ? "(no stashes)"
+                                                             : "(no branch matches)");
 }
 
 /* ---- The whole screen ----------------------------------------------- */
 
-static void draw_pane(knox_app_t *app, knox_pane_t *pane, tam_tui_rect_t area)
+static void draw_pane(knox_app_t *app, knox_paint_t *paint, knox_pane_t *pane,
+                      tam_tui_rect_t area)
 {
     bool focused = app->focus == FOCUS_MAIN && app_pane(app) == pane;
     if (pane->repo_idx >= app->ws.count)
         pane->repo_idx = app->active_repo;
-    if (pane->content == KNOX_PANE_VIEWER)
-        draw_doc(app, pane, area, focused);
-    else if (pane->content == KNOX_PANE_COMMIT_DETAIL && app->ws.count > 0)
-        draw_commit(app, pane, area, focused);
-    else
-        draw_graph(app, pane, area, focused);
+    if (pane->content == KNOX_PANE_VIEWER) {
+        tam_tui_rect_t body = draw_doc(app, paint, pane, area, focused);
+        record_hit(paint, FOCUS_MAIN, pane, &pane->list, doc_rows(&pane->doc),
+                   area, body);
+    } else if (pane->content == KNOX_PANE_COMMIT_DETAIL && app->ws.count > 0) {
+        draw_commit(app, paint, pane, area, focused);
+    } else {
+        draw_graph(app, paint, pane, area, focused);
+    }
 }
 
 #define PANE_MIN_COLS 20
@@ -484,11 +561,12 @@ static void draw_pane(knox_app_t *app, knox_pane_t *pane, tam_tui_rect_t area)
 
 /* Two panes and the line between them; only the active one when there is no
  * room for both. */
-static void draw_split(knox_app_t *app, knox_split_node_t *node, tam_tui_rect_t area)
+static void draw_split(knox_app_t *app, knox_paint_t *paint,
+                       knox_split_node_t *node, tam_tui_rect_t area)
 {
     if (node->type == KNOX_NODE_LEAF) {
         if (node->pane)
-            draw_pane(app, node->pane, area);
+            draw_pane(app, paint, node->pane, area);
         return;
     }
     bool stacked = node->type == KNOX_NODE_SPLIT_H;
@@ -496,7 +574,7 @@ static void draw_split(knox_app_t *app, knox_split_node_t *node, tam_tui_rect_t 
     int least = stacked ? PANE_MIN_ROWS : PANE_MIN_COLS;
     if (room < 2 * least) {
         bool second = knox_split_find_pane(node->child2, app_pane(app)) != NULL;
-        draw_split(app, second ? node->child2 : node->child1, area);
+        draw_split(app, paint, second ? node->child2 : node->child1, area);
         return;
     }
     int first = room * node->percent / 100;
@@ -508,26 +586,28 @@ static void draw_split(knox_app_t *app, knox_split_node_t *node, tam_tui_rect_t 
         b.row += first + 1;
         b.rows = room - first;
         for (int x = 0; x < area.cols; x++)
-            tam_tui_put(app->tui, area, first, x, app->opts.ascii ? "-" : "\xe2\x94\x80",
-                        TAM_TUI_NUL, TAM_TUI_ROLE_BORDER);
+            paint->put(paint->ctx, area, first, x,
+                       app->opts.ascii ? "-" : "\xe2\x94\x80",
+                       TAM_TUI_NUL, TAM_TUI_ROLE_BORDER);
     } else {
         a.cols = first;
         b.col += first + 1;
         b.cols = room - first;
         for (int y = 0; y < area.rows; y++)
-            tam_tui_put(app->tui, area, y, first, app->opts.ascii ? "|" : "\xe2\x94\x82",
-                        TAM_TUI_NUL, TAM_TUI_ROLE_BORDER);
+            paint->put(paint->ctx, area, y, first,
+                       app->opts.ascii ? "|" : "\xe2\x94\x82",
+                       TAM_TUI_NUL, TAM_TUI_ROLE_BORDER);
     }
-    draw_split(app, node->child1, a);
-    draw_split(app, node->child2, b);
+    draw_split(app, paint, node->child1, a);
+    draw_split(app, paint, node->child2, b);
 }
 
-static void draw_title(knox_app_t *app, int tabs_col)
+static void draw_title(knox_app_t *app, const knox_paint_t *paint, int tabs_col)
 {
     const char *base = strrchr(app->ws.root_path ? app->ws.root_path : "", '/');
     base = base && base[1] ? base + 1 : app->ws.root_path;
     tam_tui_rect_t rest = tam_tui_title(app->tui, "tam-knox", NULL);
-    knox_pen_t pen = { .app = app, .at = rest, .forced = -1 };
+    knox_pen_t pen = { .app = app, .paint = paint, .at = rest, .forced = -1 };
     if (tabs_col > rest.col + 1)
         pen.at.cols = tabs_col - 1 - rest.col;
     else
@@ -552,58 +632,57 @@ static void draw_title(knox_app_t *app, int tabs_col)
     tam_tui_tabs(app->tui, rest, names, app->tab_count, app->active_tab);
 }
 
-static void name_menu(knox_app_t *app)
+const char *knox_ui_menu_title(const knox_app_t *app)
 {
-    const knox_repo_t *repo = app_repo(app);
-    const knox_pane_t *pane = app_pane(app);
-    const knox_file_change_t *change = app_change(app);
+    const knox_repo_t *repo = app->active_repo < app->ws.count
+                              ? &app->ws.repos[app->active_repo] : NULL;
+    const knox_pane_t *pane = app->picker || app->tab_count == 0
+                              ? NULL
+                              : app->tabs[app->active_tab < app->tab_count ? app->active_tab : app->tab_count - 1].active_pane;
+    const knox_file_change_t *change = repo && app->changes_list.current < repo->change_count
+                                       ? &repo->changes[app->changes_list.current] : NULL;
     size_t row = app->picker_list.current;
-    const char *title = NULL;
     switch (app->focus) {
     case FOCUS_REPOS:
-        title = repo ? repo->name : NULL;
-        break;
+        return repo ? repo->name : NULL;
     case FOCUS_CHANGES:
-        title = change ? change->path : NULL;
-        break;
+        return change ? change->path : NULL;
     case FOCUS_EXPLORER:
         if (app->explorer_list.current < app->explorer.flat_count)
-            title = app->explorer.flat[app->explorer_list.current]->name;
-        break;
+            return app->explorer.flat[app->explorer_list.current]->name;
+        return NULL;
     case FOCUS_PICKER:
         if (app->picker == PICKER_STASHES && row < app->stash_count)
-            title = app->stashes[row].ref;
-        else if (app->picker == PICKER_BRANCHES && app_branch(app, row))
-            title = app_branch(app, row)->name;
-        break;
+            return app->stashes[row].ref;
+        if (app->picker == PICKER_BRANCHES && app_branch(app, row))
+            return app_branch(app, row)->name;
+        return NULL;
     default:
         if (pane && pane->content == KNOX_PANE_VIEWER)
-            title = pane->doc.title;
-        else if (pane && pane->content == KNOX_PANE_COMMIT_DETAIL &&
-                 pane->list.current < app->details.file_count)
-            title = app->details.files[pane->list.current].path;
-        else if (pane && pane->content == KNOX_PANE_GRAPH &&
-                 pane->list.current < app->graph.commit_count)
-            title = app->graph.commits[pane->list.current].subject;
-        break;
+            return pane->doc.title;
+        if (pane && pane->content == KNOX_PANE_COMMIT_DETAIL &&
+            pane->list.current < app->details.file_count)
+            return app->details.files[pane->list.current].path;
+        if (pane && pane->content == KNOX_PANE_GRAPH &&
+            pane->list.current < app->graph.commit_count)
+            return app->graph.commits[pane->list.current].subject;
+        return NULL;
     }
-    tam_tui_menu_title(app->tui, title);
 }
 
 void knox_ui_use(knox_app_t *app)
 {
+    if (!app->tui)
+        return;
     tam_tui_use(app->tui, app->actions, app_view(app));
-    name_menu(app);
+    tam_tui_menu_title(app->tui, knox_ui_menu_title(app));
 }
 
-int knox_ui_draw(knox_app_t *app)
+void knox_ui_paint_body(knox_app_t *app, knox_paint_t *paint,
+                        tam_tui_rect_t body)
 {
-    tam_tui_t *t = app->tui;
-    knox_ui_use(app);
-    tam_tui_frame_begin(t);
-
     bool in_sidebar = app->focus != FOCUS_MAIN && app->focus != FOCUS_PICKER;
-    tam_tui_rect_t body = tam_tui_body(t), side = {0}, rest = body;
+    tam_tui_rect_t side = {0}, rest = body;
     if (app->sidebar_visible) {
         /* In a narrow window the part with the keys stays. */
         const tam_tui_pane_t panes[] = {
@@ -611,24 +690,102 @@ int knox_ui_draw(knox_app_t *app)
             { .min = 40, .weight = 1, .keep = in_sidebar ? 1 : 2 },
         };
         tam_tui_rect_t out[2];
-        (void)tam_tui_split(t, body, TAM_TUI_SIDE_BY_SIDE, panes, 2, out);
+        (void)tam_tui_split_layout(body, TAM_TUI_SIDE_BY_SIDE, panes, 2, out);
         side = out[0];
         rest = out[1];
+        if (side.cols > 0 && rest.cols > 0) {
+            for (int y = 0; y < body.rows; y++)
+                paint->put(paint->ctx, body, y, side.cols,
+                           app->opts.ascii ? "|" : "\xe2\x94\x82",
+                           TAM_TUI_NUL, TAM_TUI_ROLE_BORDER);
+        }
     }
-    draw_title(app, side.cols > 0 && rest.cols > 0 ? rest.col : 0);
     if (side.cols > 0) {
         if (app->exploring)
-            draw_explorer(app, side);
+            draw_explorer(app, paint, side);
         else
-            draw_source_control(app, side);
+            draw_source_control(app, paint, side);
     }
     knox_tab_t *tab = app_tab(app);
     if (rest.cols > 0) {
         if (app->picker)
-            draw_picker(app, rest);
+            draw_picker(app, paint, rest);
         else if (tab && tab->root)
-            draw_split(app, tab->root, rest);
+            draw_split(app, paint, tab->root, rest);
     }
+}
+
+typedef struct {
+    knox_app_t        *app;
+    const knox_rows_t *rows;
+} tui_model_t;
+
+static size_t tui_model_count(void *ctx)
+{
+    return ((const tui_model_t *)ctx)->rows->count;
+}
+
+static void tui_model_row(void *ctx, size_t index, tam_tui_row_t *out)
+{
+    const tui_model_t *m = ctx;
+    if (m->rows->row)
+        m->rows->row(m->app, m->rows->data, index, out);
+}
+
+static void tui_fill_cb(void *ctx, tam_tui_rect_t area, int role)
+{
+    tam_tui_fill(ctx, area, role);
+}
+
+static int tui_put_cb(void *ctx, tam_tui_rect_t area, int row, int col,
+                      const char *text, size_t len, int role)
+{
+    return tam_tui_put(ctx, area, row, col, text, len, role);
+}
+
+static void tui_list_cb(knox_app_t *app, void *ctx, tam_tui_rect_t area,
+                        tam_tui_list_t *list, const knox_rows_t *rows,
+                        bool focused)
+{
+    tui_model_t m = { app, rows };
+    const tam_tui_list_model_t model = {
+        .count = tui_model_count, .row = tui_model_row, .ctx = &m
+    };
+    tam_tui_list_draw(ctx, area, list, &model, focused);
+}
+
+int knox_ui_draw(knox_app_t *app)
+{
+    tam_tui_t *t = app->tui;
+    if (!t) {
+        if (app->face.draw)
+            app->face.draw(app->face_data);
+        return 0;
+    }
+    knox_ui_use(app);
+    tam_tui_frame_begin(t);
+
+    tam_tui_rect_t body = tam_tui_body(t);
+    knox_paint_t paint = {
+        .fill = tui_fill_cb,
+        .put = tui_put_cb,
+        .list_draw = tui_list_cb,
+        .ctx = t,
+    };
+    int tabs_col = 0;
+    if (app->sidebar_visible) {
+        bool in_sidebar = app->focus != FOCUS_MAIN && app->focus != FOCUS_PICKER;
+        const tam_tui_pane_t panes[] = {
+            { .min = 36, .weight = 0, .keep = in_sidebar ? 2 : 1 },
+            { .min = 40, .weight = 1, .keep = in_sidebar ? 1 : 2 },
+        };
+        tam_tui_rect_t out[2];
+        (void)tam_tui_split_layout(body, TAM_TUI_SIDE_BY_SIDE, panes, 2, out);
+        if (out[0].cols > 0 && out[1].cols > 0)
+            tabs_col = out[1].col;
+    }
+    draw_title(app, &paint, tabs_col);
+    knox_ui_paint_body(app, &paint, body);
 
     const tam_tui_status_t status = {
         .left = app->message,

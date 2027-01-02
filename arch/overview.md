@@ -1,14 +1,16 @@
 # tam-knox Architecture Overview
 
-`tam-knox` is a pure C17 terminal application linking only `libc` and
-the static `libtam` archives: `libtam.a`, `libtam-render.a` (`tam_render.h`)
-and `libtam-tui.a` (`tam_tui.h`) with the two it needs.
+`tam-knox` is a pure C17 application linking only `libc`, the static
+`libtam` archives (`libtam.a`, `libtam-render.a`, `libtam-tui.a`,
+`libtam-actions.a`, `libtam-keymap.a`), and `libatom.a` (`tam-atom`).
+From one command (`tam_ui_choose`), it runs as text on `libtam-tui` or as
+a graphical window on `tam-atom`.
 
 ## Module Layout
 
 | Module | Files | Responsibility |
 | --- | --- | --- |
-| **Core & CLI** | `include/knox.h`, `src/main.c` | Argument parsing and entry; `src/print.c` prints `--status` and `--graph` |
+| **Core & CLI** | `include/knox.h`, `src/main.c` | Argument parsing, `tam_ui_choose` (`--gui` / `--tui`), and `--status` / `--graph` via `src/print.c` |
 | **Git Engine** | `src/git.c` | Multi-repo discovery, `git status --porcelain=v2 --branch -z` parser, path-scoped stage/unstage/commit, remote fetch, fast-forward pull, push and sync, non-destructive multi-repo batch fetch (`fetch-all`), branch listing/checkout/creation, stash management (`list`, `push`, `apply`, `pop`, `drop`, `show`), commit log & ref loader, commit details & numstat diff loader |
 | **Git Graph** | `src/graph.c` | C17 implementation of `mhutchie.git-graph`'s `Vertex`, `Branch`, and `determinePath` layout algorithm + Unicode/ASCII cell matrix rasterizer |
 | **Explorer** | `src/explorer.c` | Lazy hierarchical directory tree with directory-first sorting, live case-insensitive substring filtering (bounded auto-descent preserving expand state), and live Git status decorations (`M`/`A`/`D`/`R`/`U` on files, dirty indicator dot on ancestor folders) |
@@ -19,9 +21,10 @@ and `libtam-tui.a` (`tam_tui.h`) with the two it needs.
 | **Keys** | `src/binds.c` | One table for the keys, hints, menus, help and `--binds`, with `keymap.ini` over it |
 | **State** | `src/ui.c`, `src/ui.h` | What is open and chosen: repositories, marks, tabs, panes, lists |
 | **Preview** | `src/preview.c` | The tab that follows the chosen change, and when the repositories fold away |
-| **Drawing** | `src/draw.c`, `src/draw_doc.c` | The whole frame from the state; files and diffs are lists with one row per screen row, so rows take clicks |
-| **Actions** | `src/actions.c`, `src/git_actions.c` | What each action name does; `git_actions.c` holds everything that changes a repository, and its questions |
-| **Loop** | `src/run.c` | Terminal modes, input, resize, pause and the editor |
+| **Drawing** | `src/draw.c`, `src/draw_doc.c` | Shared `knox_paint_t` frame painter and `knox_role_style_256` palette used by both faces, plus hit-region capture for pointer/wheel |
+| **Actions** | `src/actions.c`, `src/git_actions.c` | Face-independent actions via `knox_face_t` hooks; `git_actions.c` holds repository mutations and confirmations |
+| **Terminal Face** | `src/run.c` | Terminal modes, input, resize, `Ctrl+P` pause, and foreground editor |
+| **Window Face** | `src/window.c`, `src/window.h` | `tam-atom` window with standard header, clickable tabs, `atom_grid`, inline Yes/No bar, find bar, Commands menu, Guide, and live key reload |
 
 ## Input to screen
 

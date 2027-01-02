@@ -630,7 +630,11 @@ typedef struct {
     bool ascii_text;  /* no Unicode at all; `ascii` is for lines and graphs */
 } knox_options_t;
 
+#define KNOX_WINDOW_NONE (-1)
+
 int knox_run_workbench(const char *workspace_dir, knox_options_t opts);
+int knox_window_run(const char *workspace_dir, knox_options_t opts,
+                    char *why, size_t why_cap);
 /* The keys in effect, one a line, for --binds. */
 int knox_print_binds(void);
 int knox_print_status_table(const char *workspace_dir, knox_options_t opts);
